@@ -144,146 +144,11 @@ html {
     transition-duration: 0.15s;
   }
 
-  /* 主题过渡保护类 - 仅在非 View Transitions 模式下使用 */
-  /* 当使用 View Transitions API 时，浏览器会自动处理过渡，不需要禁用 transition */
-  .is-theme-transitioning:not(.use-view-transition) *,
-  .is-theme-transitioning:not(.use-view-transition) *::before,
-  .is-theme-transitioning:not(.use-view-transition) *::after {
-    transition: none !important;
-    animation: none !important;
-  }
-
-  /* 在主题切换时禁用代码块的复杂效果以提升性能 */
-  /* 使用 View Transitions 时也需要禁用代码块动画，因为它们太多了 */
-  .is-theme-transitioning .expressive-code,
-  .is-theme-transitioning .expressive-code * {
-    transition: none !important;
-    animation: none !important;
-    will-change: auto !important;
-  }
-
-  /* 主题切换时临时隐藏代码块以提升性能 */
-  /* 这个行为可以通过配置文件中的 expressiveCodeConfig.hideDuringThemeTransition 控制 */
-  .is-theme-transitioning .expressive-code {
-    content-visibility: hidden !important;
-    /* 避免闪烁 */
-    opacity: 0.99;
-  }
-
-  /* 当禁用隐藏代码块功能时（通过JavaScript动态控制） */
-  .is-theme-transitioning .expressive-code:not(.hide-during-transition) {
-    /* 保持代码块可见，但禁用过渡效果 */
-    content-visibility: visible !important;
-    opacity: 1 !important;
-  }
-  /* 禁用复杂选择器元素的过渡 - 仅在非 View Transitions 模式下 */
-  .is-theme-transitioning:not(.use-view-transition) .float-panel,
-  .is-theme-transitioning:not(.use-view-transition) .float-panel *,
-  .is-theme-transitioning:not(.use-view-transition) .music-player,
-  .is-theme-transitioning:not(.use-view-transition) .music-player *,
-  .is-theme-transitioning:not(.use-view-transition) .widget,
-  .is-theme-transitioning:not(.use-view-transition) .widget *,
-  .is-theme-transitioning:not(.use-view-transition) .dropdown-content,
-  .is-theme-transitioning:not(.use-view-transition) .dropdown-content * {
-    transition: none !important;
-    animation: none !important;
-  }
-
-  /* 强制使用 contain 隔离渲染上下文 - 仅在非 View Transitions 模式下 */
-  .is-theme-transitioning:not(.use-view-transition) .post-card,
-  .is-theme-transitioning:not(.use-view-transition) .widget,
-  .is-theme-transitioning:not(.use-view-transition) .float-panel {
-    contain: layout style paint !important;
-  }
-
-  /* 波浪效果精确同步处理 - 仅在非 View Transitions 模式下 */
-  .is-theme-transitioning:not(.use-view-transition) svg use {
-    /* 禁用过渡但保持动画 */
-    transition: none;
-    /* 强制立即继承页面背景色 */
-    fill: currentColor;
-  }
-
-  /* 导航栏主题切换保护 - 仅在非 View Transitions 模式下禁用过渡 */
-  .is-theme-transitioning:not(.use-view-transition) #navbar > div,
-  .is-theme-transitioning:not(.use-view-transition) #navbar[data-transparent-mode] > div,
-  .is-theme-transitioning:not(.use-view-transition) #navbar[data-transparent-mode].scrolled > div,
-  .is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar > div,
-  .is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar[data-transparent-mode] > div,
-  .is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar[data-transparent-mode].scrolled > div,
-  .is-theme-transitioning:not(.use-view-transition) #banner-wrapper ~ * #navbar > div,
-  .is-theme-transitioning:not(.use-view-transition) #banner-wrapper ~ * #navbar[data-transparent-mode] > div,
-  .is-theme-transitioning:not(.use-view-transition) body:has(#banner-wrapper) #navbar > div,
-  .is-theme-transitioning:not(.use-view-transition) body:has(#banner-wrapper) #navbar[data-transparent-mode] > div {
-    transition: none !important;
-    backdrop-filter: none !important;
-  }
-
-  /* 导航栏相关浮动面板的过渡禁用 */
-  .is-theme-transitioning .dropdown-content,
-  .is-theme-transitioning .float-panel,
-  .is-theme-transitioning #display-setting,
-  .is-theme-transitioning #nav-menu-panel,
-  .is-theme-transitioning #translate-panel,
-  .is-theme-transitioning #mobile-toc-panel,
-  .is-theme-transitioning #search-panel {
-    transition: none !important;
-    backdrop-filter: none !important;
-  }
-
-  /* 波浪容器的颜色传递 */
-  .is-theme-transitioning #header-waves {
-    /* 设置当前颜色为页面背景色，供SVG继承 */
-    color: var(--page-bg);
-    /* 确保与页面在同一合成层 */
-    isolation: isolate;
-    /* 优化渲染性能 */
-    contain: layout style paint;
-    /* GPU层合成 */
-    transform: translateZ(0);
-    /* 确保没有背景色 */
-    background: transparent;
-  }
-
-  .is-theme-transitioning #header-waves use {
-    /* 保持动画连续性 */
-    will-change: transform;
-    /* GPU优化 */
-    transform: translateZ(0);
-  }
-
   .card-base {
     @apply rounded-(--radius-large) overflow-hidden bg-(--card-bg) transition-colors duration-150;
   }
   .card-base-transparent {
     @apply rounded-(--radius-large) overflow-hidden bg-(--card-bg-transparent) backdrop-blur-sm transition-colors duration-150;
-  }
-
-  /* 全屏壁纸模式下的半透明效果 - 使用!important确保优先级 */
-  .wallpaper-transparent .card-base,
-  body.wallpaper-transparent .card-base {
-    background: var(--card-bg-transparent) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-  }
-
-  /* 确保嵌套的卡片元素在全屏壁纸模式下也应用半透明效果 */
-  .wallpaper-transparent .card-base .card-base,
-  body.wallpaper-transparent .card-base .card-base {
-    background: var(--card-bg-transparent) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-  }
-
-  /* 移动端减少 blur 值提升性能 */
-  @media (max-width: 1279px) {
-    .wallpaper-transparent .card-base,
-    body.wallpaper-transparent .card-base,
-    .wallpaper-transparent .card-base .card-base,
-    body.wallpaper-transparent .card-base .card-base {
-      backdrop-filter: blur(4px) !important;
-      -webkit-backdrop-filter: blur(4px) !important;
-    }
   }
 
   .wallpaper-transparent .float-panel {
@@ -339,13 +204,6 @@ html {
   td,
   strong {
     @apply transition-colors duration-150;
-  }
-  /* 主题切换时禁用按钮背景色过渡，确保立即更新 */
-  .is-theme-transitioning .expand-animation::before {
-    transition: transform 75ms ease-out !important;
-  }
-  .is-theme-transitioning .btn-plain {
-    transition: color 75ms ease-out !important;
   }
   .link {
     @apply transition-colors duration-150 rounded-md p-1 -m-1 expand-animation;
@@ -592,7 +450,7 @@ html {
 }
 
 .post-list-container.grid-mode {
-  display: grid !important;
+  display: grid;
   grid-template-columns: repeat(1, 1fr);
   gap: 1.5rem;
 }
@@ -642,41 +500,230 @@ html {
 }
 
 .post-list-container.list-mode {
-  display: flex !important;
+  display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-@media (max-width: 768px) {
-  #post-list-container {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0.5rem !important;
-    padding: 0 !important;
-    background: transparent !important;
-  }
-
-  #post-list-container.grid-mode {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0.5rem !important;
-    grid-template-columns: 1fr !important;
-  }
-}
-
 @media (min-width: 769px) {
   .post-list-container.list-mode {
-    display: flex !important;
+    display: flex;
     flex-direction: column;
     gap: 0.75rem;
   }
 
   .post-list-container.grid-mode {
-    display: grid !important;
+    display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 1rem;
   }
 }
+
+/* ==========================================================================
+   主题切换保护规则
+   未分层（unlayered）规则天然高于 Tailwind @layer utilities 与 @layer components，
+   无需再叠强制优先级；只有必须覆盖运行时脚本写入的内联 style 时才保留。
+   ========================================================================== */
+.is-theme-transitioning:not(.use-view-transition) *,
+.is-theme-transitioning:not(.use-view-transition) *::before,
+.is-theme-transitioning:not(.use-view-transition) *::after {
+  /* 代码折叠/横幅轮播等脚本会写内联 transition，需强制覆盖 */
+  transition: none !important;
+  animation: none !important;
+}
+
+.is-theme-transitioning .expressive-code,
+.is-theme-transitioning .expressive-code * {
+  transition: none;
+  animation: none;
+  will-change: auto;
+}
+
+.is-theme-transitioning .expressive-code {
+  content-visibility: hidden;
+  /* 避免闪烁 */
+  opacity: 0.99;
+}
+
+.is-theme-transitioning .expressive-code:not(.hide-during-transition) {
+  /* 保持代码块可见，但禁用过渡效果 */
+  content-visibility: visible;
+  opacity: 1;
+}
+
+.is-theme-transitioning:not(.use-view-transition) .float-panel,
+.is-theme-transitioning:not(.use-view-transition) .float-panel *,
+.is-theme-transitioning:not(.use-view-transition) .music-player,
+.is-theme-transitioning:not(.use-view-transition) .music-player *,
+.is-theme-transitioning:not(.use-view-transition) .widget,
+.is-theme-transitioning:not(.use-view-transition) .widget *,
+.is-theme-transitioning:not(.use-view-transition) .dropdown-content,
+.is-theme-transitioning:not(.use-view-transition) .dropdown-content * {
+  /* 面板脚本会写内联 transition */
+  transition: none !important;
+  animation: none;
+}
+
+.is-theme-transitioning:not(.use-view-transition) .post-card,
+.is-theme-transitioning:not(.use-view-transition) .widget,
+.is-theme-transitioning:not(.use-view-transition) .float-panel {
+  /* theme-optimizer 会给这些元素写内联 contain，需强制保持 paint 隔离 */
+  contain: layout style paint !important;
+}
+
+.is-theme-transitioning:not(.use-view-transition) svg use {
+  /* 禁用过渡但保持动画 */
+  transition: none;
+  /* 强制立即继承页面背景色 */
+  fill: currentColor;
+}
+
+.is-theme-transitioning:not(.use-view-transition) #navbar > div,
+.is-theme-transitioning:not(.use-view-transition) #navbar[data-transparent-mode] > div,
+.is-theme-transitioning:not(.use-view-transition) #navbar[data-transparent-mode].scrolled > div,
+.is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar > div,
+.is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar[data-transparent-mode] > div,
+.is-theme-transitioning:not(.use-view-transition) body.wallpaper-transparent #navbar[data-transparent-mode].scrolled > div,
+.is-theme-transitioning:not(.use-view-transition) #banner-wrapper ~ * #navbar > div,
+.is-theme-transitioning:not(.use-view-transition) #banner-wrapper ~ * #navbar[data-transparent-mode] > div,
+.is-theme-transitioning:not(.use-view-transition) body:has(#banner-wrapper) #navbar > div,
+.is-theme-transitioning:not(.use-view-transition) body:has(#banner-wrapper) #navbar[data-transparent-mode] > div {
+  transition: none;
+  /* 需强制覆盖后加载的导航/壁纸样式表中高特指度规则，确保主题切换期间毛玻璃关闭生效 */
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.is-theme-transitioning .dropdown-content,
+.is-theme-transitioning .float-panel,
+.is-theme-transitioning #display-setting,
+.is-theme-transitioning #nav-menu-panel,
+.is-theme-transitioning #translate-panel,
+.is-theme-transitioning #mobile-toc-panel,
+.is-theme-transitioning #search-panel {
+  /* 面板脚本会写内联 transition */
+  transition: none !important;
+  /* 需强制覆盖后加载的导航/壁纸样式表中高特指度规则，确保主题切换期间毛玻璃关闭生效 */
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.is-theme-transitioning #header-waves {
+  /* 设置当前颜色为页面背景色，供SVG继承 */
+  color: var(--page-bg);
+  /* 确保与页面在同一合成层 */
+  isolation: isolate;
+  /* 优化渲染性能 */
+  contain: layout style paint;
+  /* GPU层合成 */
+  transform: translateZ(0);
+  /* 确保没有背景色 */
+  background: transparent;
+}
+
+.is-theme-transitioning #header-waves use {
+  /* 保持动画连续性 */
+  will-change: transform;
+  /* GPU优化 */
+  transform: translateZ(0);
+}
+
+/* 主题切换时禁用按钮背景色过渡，确保立即更新 */
+.is-theme-transitioning .expand-animation::before {
+  transition: transform 75ms ease-out;
+}
+.is-theme-transitioning .btn-plain {
+  transition: color 75ms ease-out;
+}
+
+/* ==========================================================================
+   全屏壁纸模式下的半透明卡片
+   ========================================================================== */
+:root {
+  --wallpaper-card-blur: 8px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --wallpaper-card-blur: 4px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1280px) {
+  :root {
+    --wallpaper-card-blur: 6px;
+  }
+}
+
+.wallpaper-transparent .card-base,
+body.wallpaper-transparent .card-base,
+body.wallpaper-transparent #post-list-container .card-base,
+body.wallpaper-transparent #post-list-container > * .card-base,
+body.wallpaper-transparent .post-card-item .card-base,
+.wallpaper-transparent .card-base .card-base,
+body.wallpaper-transparent .card-base .card-base {
+  background: var(--card-bg-transparent);
+  background-color: var(--card-bg-transparent);
+  backdrop-filter: blur(var(--wallpaper-card-blur));
+  -webkit-backdrop-filter: blur(var(--wallpaper-card-blur));
+}
+
+/* 移动端文章列表初始化与紧凑布局（合并自 mobile-post-list-fix.css） */
+@media (max-width: 768px) {
+  /* 初始化前隐藏，避免文章列表闪烁 */
+  #swup-container #post-list-container:not(.js-initialized) {
+    opacity: 0;
+    transition: opacity 0.1s ease-in-out;
+  }
+
+  #swup-container #post-list-container.js-initialized {
+    opacity: 1;
+  }
+
+  #swup-container #post-list-container,
+  #swup-container #post-list-container.grid-mode {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    grid-template-columns: none;
+    grid-auto-rows: auto;
+    padding: 0;
+    /* 同时保留与分页按钮之间的底部间距，避免被后续通用 margin 规则反超 */
+    margin: 0 0 2rem;
+    background: transparent;
+    min-height: auto;
+  }
+
+  #swup-container #post-list-container .post-card-item {
+    margin-bottom: 0;
+    margin-top: 0;
+    padding: 0.75rem 1rem;
+  }
+
+  #swup-container #post-list-container .card-base {
+    margin-bottom: 0;
+    border-radius: var(--radius-large);
+  }
+
+  /* 去除移动端卡片之间的分隔线 */
+  #swup-container #post-list-container > div.border-t-\[1px\] {
+    display: none;
+  }
+}
+
+/* 桌面端文章列表容器过渡 */
+@media (min-width: 769px) {
+  #swup-container #post-list-container {
+    transition: all 0.3s ease-in-out;
+  }
+}
+
+/* 全屏壁纸模式下文章列表容器本身透明 */
+body.wallpaper-transparent #post-list-container {
+  background: transparent;
+  background-color: transparent;
+}
+
 :root:not(.dark) .custom-md spoiler {
   --_spoiler-mask: color-mix(in oklch, var(--primary) 55%, white 45%);
 }

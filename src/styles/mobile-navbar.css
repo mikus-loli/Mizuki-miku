@@ -150,10 +150,8 @@
   }
 }
 
-/* 小屏手机优化的 #navbar > div 规则见本文件下方「小屏手机优化 (≤480px)」同名块
-   （该块带 !important，会完全覆盖此处；保留两份只会造成"改一处、漏一处"） */
-
-/* 手机端导航栏全宽优化（max-width / width / margin-* 由下方带 !important 的同名块负责） */
+/* 小屏（≤480px）的圆角与内边距规则见下方「小屏手机优化 (≤480px)」：
+   本文件未分层，规则按选择器特指度与源码顺序自然覆盖。 */
 @media (max-width: 768px) {
   #navbar > div {
     backdrop-filter: none;
@@ -289,7 +287,7 @@
 @media (min-width: 768px) {
   /* 容器布局 */
   #navbar > div {
-    display: flex !important;
+    display: flex;
     justify-content: space-between;
     align-items: center;
   }
@@ -385,83 +383,74 @@
 /* 手机端导航栏全宽优化 (≤768px) */
 @media (max-width: 768px) {
   #navbar {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    padding-left: 0;
+    padding-right: 0;
   }
 
   #navbar > div {
-    max-width: none !important;
-    width: 100% !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
+    max-width: none;
+    width: 100%;
+    margin: 0;
   }
 }
 
 /* 小屏手机优化 (≤480px) - 参考 Mizuki-Blog */
 @media (max-width: 480px) {
-  #navbar {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-  }
-
   #navbar > div {
-    border-radius: 0.5rem !important;
-    margin: 0 !important;
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
-    max-width: none !important;
-    width: 100% !important;
+    border-radius: 0.5rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
 
   #navbar-buttons {
-    gap: 0.123rem !important;
+    gap: 0.123rem;
   }
 
   /* Only size the trigger buttons; do not affect nested buttons inside panels */
   #navbar-buttons button:not(.float-panel *) {
-    width: 2.4rem !important;
-    height: 2.4rem !important;
-    padding: 0 !important;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
   }
 
   /* home button */
   #navbar > div > a:first-child {
-    width: 7.2rem !important;
-    height: 2.4rem !important;
-    padding: 0 !important;
+    width: 7.2rem;
+    height: 2.4rem;
+    padding: 0;
   }
 }
 
 /* 手机端导航栏 - 更小屏 */
 @media (min-width: 333px) and (max-width: 443px) {
   #navbar-buttons {
-    gap: 0.111rem !important;
+    gap: 0.111rem;
   }
 
   /* Only size the trigger buttons; do not affect nested buttons inside panels */
   #navbar-buttons button:not(.float-panel *) {
-    width: 2.1rem !important;
-    height: 2.1rem !important;
-    padding: 0 !important;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
   }
 
   /* home button */
   #navbar > div > a:first-child {
-    width: 6.3rem !important;
-    height: 2.1rem !important;
-    padding: 0 !important;
+    width: 6.3rem;
+    height: 2.1rem;
+    padding: 0;
   }
 }
 
 /* 手机端导航栏按钮 -超小屏 */
 @media (max-width: 332px) {
   #navbar-buttons {
-    gap: 0 !important;
-    justify-content: flex-end !important;
+    gap: 0;
+    justify-content: flex-end;
   }
 
   /* Hide home button text (keep icon) */
   #navbar > div > a:first-child > div {
-    font-size: 0 !important;
+    font-size: 0;
   }
 }

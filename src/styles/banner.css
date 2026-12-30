@@ -34,21 +34,22 @@
    无 Banner 模式布局
    ========================================================================== */
 body.no-banner-mode .absolute.w-full.z-30 {
+  /* 覆盖 MainGridLayout 写入的内联 top */
   top: 5.5rem !important;
 }
 
 /* TOC 垂直对齐优化 */
 body.no-banner-mode #toc-inner-wrapper {
-  top: 5.5rem !important;
-  max-height: calc(100vh - 8rem) !important;
+  top: 5.5rem;
+  max-height: calc(100vh - 8rem);
 }
 
 /* 全屏壁纸模式下的 TOC 毛玻璃背景 */
 @media (min-width: 1280px) {
   body.wallpaper-transparent #toc-inner-wrapper:has(table-of-contents[data-loaded="true"]) {
-    background: var(--card-bg-transparent) !important;
-    backdrop-filter: blur(20px) !important;
-    -webkit-backdrop-filter: blur(20px) !important;
+    background: var(--card-bg-transparent);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border-radius: var(--radius-large);
     padding: 0.5rem;
     box-shadow: var(--shadow-lg);
@@ -57,9 +58,9 @@ body.no-banner-mode #toc-inner-wrapper {
 
 @media (max-width: 1279px) {
   body.wallpaper-transparent #toc-inner-wrapper:has(table-of-contents[data-loaded="true"]) {
-    background: var(--card-bg-transparent) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
+    background: var(--card-bg-transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border-radius: var(--radius-large);
     padding: 0.5rem;
     box-shadow: var(--shadow-lg);
@@ -69,6 +70,7 @@ body.no-banner-mode #toc-inner-wrapper {
 /* 桌面端 Banner 模式下的主内容区域位置 */
 @media (min-width: 1280px) {
   body.enable-banner .absolute.w-full.z-30 {
+    /* 覆盖 MainGridLayout 写入的内联 top */
     top: 35vh !important;
   }
 }
@@ -78,39 +80,39 @@ body.no-banner-mode #toc-inner-wrapper {
    ========================================================================== */
 @media (max-width: 767px) {
   .mobile-no-sidebar {
-    display: block !important;
-    width: 100% !important;
+    display: block;
+    width: 100%;
   }
 
   .mobile-no-sidebar main {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
   }
 
   .mobile-no-sidebar #content-wrapper {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
   }
 
   /* 修复双侧边栏模式在移动端的布局问题 */
   .mobile-both-sidebar {
-    grid-template-columns: 1fr !important;
-    padding-left: 0.5rem !important;
-    padding-right: 0.5rem !important;
+    grid-template-columns: 1fr;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
   }
 
   .mobile-both-sidebar main {
-    grid-column: 1 / -1 !important;
-    width: 100% !important;
-    margin: 0 auto !important;
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0 auto;
   }
 
   .mobile-both-sidebar .footer {
-    grid-column: 1 / -1 !important;
+    grid-column: 1 / -1;
   }
 }
 
@@ -120,53 +122,55 @@ body.no-banner-mode #toc-inner-wrapper {
 @media (max-width: 479px) {
   /* Banner wrapper 高度优化 */
   body.enable-banner #banner-wrapper:not(.mobile-hide-banner) {
-    height: 70vh !important;
+    height: 70vh;
     min-height: 450px;
     max-height: none;
+    /* 覆盖 Banner 组件写入的内联 top */
     top: 0 !important;
   }
 
   /* 主内容区域位置调整 */
   body.enable-banner .absolute.w-full.z-30:not(.mobile-main-no-banner) {
+    /* 覆盖 MainGridLayout 写入的内联 top */
     top: 70vh !important;
     min-height: calc(100vh - 70vh);
   }
 
   /* 横幅文本覆盖层优化 */
   .banner-text-overlay {
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 1rem !important;
-    text-align: center !important;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    text-align: center;
   }
 
   /* 文本容器优化 */
   .banner-text-overlay > div {
-    margin-bottom: 0 !important;
-    width: 95% !important;
-    text-align: center !important;
+    margin-bottom: 0;
+    width: 95%;
+    text-align: center;
   }
 
   /* 标题字体优化 */
   .banner-title {
-    font-size: 3.2rem !important;
+    font-size: 3.2rem;
     line-height: 1.1;
-    margin-bottom: 0.5rem !important;
+    margin-bottom: 0.5rem;
     text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
   }
 
   /* 副标题字体优化 */
   .banner-subtitle {
-    font-size: 1rem !important;
+    font-size: 1rem;
     line-height: 1.3;
     text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.7);
   }
 
   /* 波浪效果高度调整 */
   .waves {
-    height: 8vh !important;
+    height: 8vh;
     min-height: 60px;
-    max-height: 80px !important;
+    max-height: 80px;
   }
 }
 
@@ -176,53 +180,55 @@ body.no-banner-mode #toc-inner-wrapper {
 @media (min-width: 480px) and (max-width: 767px) {
   /* Banner wrapper 高度优化 */
   body.enable-banner #banner-wrapper:not(.mobile-hide-banner) {
-    height: 75vh !important;
+    height: 75vh;
     min-height: 500px;
     max-height: none;
+    /* 覆盖 Banner 组件写入的内联 top */
     top: 0 !important;
   }
 
   /* 主内容区域位置调整 */
   body.enable-banner .absolute.w-full.z-30:not(.mobile-main-no-banner) {
+    /* 覆盖 MainGridLayout 写入的内联 top */
     top: 75vh !important;
     min-height: calc(100vh - 75vh);
   }
 
   /* 横幅文本覆盖层优化 */
   .banner-text-overlay {
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 1.5rem !important;
-    text-align: center !important;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    text-align: center;
   }
 
   /* 文本容器优化 */
   .banner-text-overlay > div {
-    margin-bottom: 0 !important;
-    width: 90% !important;
-    text-align: center !important;
+    margin-bottom: 0;
+    width: 90%;
+    text-align: center;
   }
 
   /* 标题字体优化 */
   .banner-title {
-    font-size: 3.8rem !important;
+    font-size: 3.8rem;
     line-height: 1.1;
-    margin-bottom: 0.75rem !important;
+    margin-bottom: 0.75rem;
     text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
   }
 
   /* 副标题字体优化 */
   .banner-subtitle {
-    font-size: 1.125rem !important;
+    font-size: 1.125rem;
     line-height: 1.4;
     text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.7);
   }
 
   /* 波浪效果高度调整 */
   .waves {
-    height: 10vh !important;
+    height: 10vh;
     min-height: 70px;
-    max-height: 100px !important;
+    max-height: 100px;
   }
 }
 
@@ -232,67 +238,69 @@ body.no-banner-mode #toc-inner-wrapper {
 @media (min-width: 768px) and (max-width: 1279px) {
   /* Banner wrapper 高度优化 */
   body.enable-banner #banner-wrapper:not(.mobile-hide-banner) {
-    height: 70vh !important;
+    height: 70vh;
     min-height: 500px;
+    /* 覆盖 Banner 组件写入的内联 top */
     top: 0 !important;
   }
 
   /* 主内容区域位置调整 */
   body.enable-banner .absolute.w-full.z-30:not(.mobile-main-no-banner) {
+    /* 覆盖 MainGridLayout 写入的内联 top */
     top: 70vh !important;
     min-height: calc(100vh - 70vh);
   }
 
   /* 横幅文本覆盖层优化 */
   .banner-text-overlay {
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 2rem !important;
-    text-align: center !important;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
   }
 
   /* 文本容器优化 */
   .banner-text-overlay > div {
-    margin-bottom: 0 !important;
-    width: 85% !important;
-    text-align: center !important;
+    margin-bottom: 0;
+    width: 85%;
+    text-align: center;
   }
 
   /* 标题字体优化 */
   .banner-title {
-    font-size: 4rem !important;
+    font-size: 4rem;
     line-height: 1.1;
-    margin-bottom: 1rem !important;
+    margin-bottom: 1rem;
     text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
   }
 
   /* 副标题字体优化 */
   .banner-subtitle {
-    font-size: 1.5rem !important;
+    font-size: 1.5rem;
     line-height: 1.4;
     text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.7);
   }
 
   /* 波浪效果高度调整 */
   .waves {
-    height: 12vh !important;
+    height: 12vh;
     min-height: 80px;
-    max-height: 120px !important;
+    max-height: 120px;
   }
 
   /* 修复双侧边栏模式在平板端的布局问题 */
   .mobile-both-sidebar {
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
 
   .mobile-both-sidebar main {
-    width: 100% !important;
-    margin: 0 auto !important;
+    width: 100%;
+    margin: 0 auto;
   }
 
   .mobile-both-sidebar .footer {
-    grid-column: 1 / -1 !important;
+    grid-column: 1 / -1;
   }
 }
 
@@ -308,6 +316,7 @@ body.no-banner-mode #toc-inner-wrapper {
 .banner-image-slot-mobile img,
 .banner-image-slot-desktop img,
 #banner img {
+  /* 覆盖 Image 组件写入的内联 object-position，统一居中裁切 */
   object-position: center center !important;
   pointer-events: none;
   -webkit-user-drag: none;
@@ -315,7 +324,7 @@ body.no-banner-mode #toc-inner-wrapper {
 }
 
 #banner-carousel {
-  overflow: hidden !important;
+  overflow: hidden;
 }
 
 /* ==========================================================================
@@ -323,23 +332,23 @@ body.no-banner-mode #toc-inner-wrapper {
    ========================================================================== */
 @media (min-width: 1280px) {
   .banner-text-overlay {
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 2rem !important;
-    text-align: center !important;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
   }
 
   .banner-text-overlay > div {
-    margin-bottom: 0 !important;
-    width: 75% !important;
-    text-align: center !important;
+    margin-bottom: 0;
+    width: 75%;
+    text-align: center;
   }
 
   /* 桌面端波浪效果恢复默认 */
   .waves {
-    height: 15vh !important;
+    height: 15vh;
     min-height: 80px;
-    max-height: 150px !important;
+    max-height: 150px;
   }
 }
 
@@ -349,7 +358,7 @@ body.no-banner-mode #toc-inner-wrapper {
 @media (max-width: 1279px) {
   /* 移动端 banner 加载动画优化 */
   .onload-animation-fade-in {
-    animation: mobile-fade-in 0.8s ease-out forwards !important;
+    animation: mobile-fade-in 0.8s ease-out forwards;
   }
 }
 
@@ -381,13 +390,13 @@ body.no-banner-mode #toc-inner-wrapper {
     -webkit-transform: translateZ(0);
   }
 
-  .mobile-hide-banner {
-    transform: translateY(-100%) translateZ(0) !important;
-    opacity: 0 !important;
-    pointer-events: none !important;
+  #banner-wrapper.mobile-hide-banner {
+    transform: translateY(-100%) translateZ(0);
+    opacity: 0;
+    pointer-events: none;
     transition:
       transform 0.3s ease-in,
-      opacity 0.2s ease-in !important;
+      opacity 0.2s ease-in;
   }
 
   /* 手机端非首页时主内容区域从顶部开始 */
@@ -397,19 +406,10 @@ body.no-banner-mode #toc-inner-wrapper {
   }
 
   .absolute.w-full.z-30.mobile-main-no-banner {
+    /* 覆盖 MainGridLayout 写入的内联 top */
     top: 5.5rem !important;
     min-height: calc(100vh - 5.5rem);
-    transition: top 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.2s !important;
-  }
-}
-
-/* ==========================================================================
-   移动端导航栏与 Banner 的协调
-   ========================================================================== */
-@media (max-width: 1279px) {
-  /* 暗色主题下的导航栏 */
-  :root.dark #navbar-wrapper {
-    /* 移除覆盖样式，让 Navbar.astro 的圆角和半透明效果生效 */
+    transition: top 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94) 0.2s;
   }
 }
 
@@ -444,14 +444,16 @@ body.no-banner-mode #toc-inner-wrapper {
 /* ==========================================================================
    无 Banner 布局
    ========================================================================== */
-.no-banner-layout {
+.absolute.w-full.z-30.no-banner-layout {
+  /* 覆盖 MainGridLayout 写入的内联 top */
   top: 5.5rem !important;
   min-height: calc(100vh - 5.5rem);
+  transition: none;
 }
 
 /* Grid 模式下隐藏右侧边栏 */
-.right-sidebar-container.hidden-in-grid-mode {
-  display: none !important;
+#main-grid .right-sidebar-container.hidden-in-grid-mode {
+  display: none;
 }
 
 /* Grid 模式下调整主网格布局 */
@@ -464,8 +466,8 @@ body.no-banner-mode #toc-inner-wrapper {
    ========================================================================== */
 @media (min-width: 768px) and (max-width: 1279px) {
   #main-grid[data-layout-mode="grid"] {
-    grid-template-columns: 1fr !important;
-    grid-template-rows: auto auto auto !important;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
   }
 
   #main-grid[data-layout-mode="grid"] #swup-container {
@@ -474,52 +476,52 @@ body.no-banner-mode #toc-inner-wrapper {
   }
 
   #main-grid[data-layout-mode="grid"] #sidebar {
-    grid-column: 1 / 2 !important;
-    grid-row: 2 / 3 !important;
-    width: 100% !important;
-    max-width: none !important;
-    margin-top: 1.5rem !important;
-    margin-bottom: 1.5rem !important;
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap !important;
-    gap: 1rem !important;
+    grid-column: 1 / 2;
+    grid-row: 2 / 3;
+    width: 100%;
+    max-width: none;
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 1rem;
   }
 
   #main-grid[data-layout-mode="grid"] #sidebar > div,
   #main-grid[data-layout-mode="grid"] #sidebar #sidebar-sticky,
   /* only flatten tablet-specific .sidebar-content (those with lg:hidden), prevent desktop containers from being forced visible on tablet */
   #main-grid[data-layout-mode="grid"] #sidebar .sidebar-content.lg\:hidden {
-    display: contents !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: auto !important;
+    display: contents;
+    margin: 0;
+    padding: 0;
+    width: auto;
   }
 
   /* 侧边栏组件宽度调整 - 四列显示 */
   #main-grid[data-layout-mode="grid"] #sidebar .sidebar-content > * {
-    width: calc(25% - 0.75rem) !important;
-    flex: 0 0 calc(25% - 0.75rem) !important;
-    margin-top: 0 !important;
-    margin-bottom: 0 !important;
+    width: calc(25% - 0.75rem);
+    flex: 0 0 calc(25% - 0.75rem);
+    margin-top: 0;
+    margin-bottom: 0;
   }
 
   /* 公告栏特殊样式调整 */
   #main-grid[data-layout-mode="grid"] #sidebar widget-layout[data-id="announcement"] .flex.items-center.justify-between > div:first-child {
-    width: 100% !important;
-    flex: 1 !important;
+    width: 100%;
+    flex: 1;
   }
 
   /* 公告栏拉伸链接按钮 */
   #main-grid[data-layout-mode="grid"] #sidebar widget-layout[data-id="announcement"] a {
-    display: block !important;
-    width: 100% !important;
-    text-align: center !important;
+    display: block;
+    width: 100%;
+    text-align: center;
   }
 
   /* 公告栏隐藏关闭按钮 */
   #main-grid[data-layout-mode="grid"] #sidebar widget-layout[data-id="announcement"] button[onclick="closeAnnouncement()"] {
-    display: none !important;
+    display: none;
   }
 }
 
@@ -528,7 +530,7 @@ body.no-banner-mode #toc-inner-wrapper {
    ========================================================================== */
 @media (min-width: 1280px) {
   #main-grid[data-layout-mode="grid"] {
-    grid-template-columns: 17.5rem 1fr 17.5rem !important;
+    grid-template-columns: 17.5rem 1fr 17.5rem;
   }
 
   #main-grid[data-layout-mode="grid"] #swup-container {
@@ -537,45 +539,18 @@ body.no-banner-mode #toc-inner-wrapper {
 }
 
 /* ==========================================================================
-   移动端当 Banner 被禁用时的布局样式
-   ========================================================================== */
-@media (max-width: 1279px) {
-  .absolute.w-full.z-30.no-banner-layout {
-    top: 5.5rem !important;
-    min-height: calc(100vh - 5.5rem);
-    transition: none !important;
-  }
-}
-
-/* 小屏手机当 Banner 被禁用时的布局样式 */
-@media (max-width: 479px) {
-  .absolute.w-full.z-30.no-banner-layout {
-    top: 5.5rem !important;
-    min-height: calc(100vh - 5.5rem);
-    transition: none !important;
-  }
-}
-
-/* 平板设备当 Banner 被禁用时的布局样式 */
-@media (min-width: 768px) and (max-width: 1279px) {
-  .absolute.w-full.z-30.no-banner-layout {
-    top: 5.5rem !important;
-    min-height: calc(100vh - 5.5rem);
-    transition: none !important;
-  }
-}
-
-/* ==========================================================================
    移动端横屏优化
    ========================================================================== */
 @media (max-width: 1279px) and (orientation: landscape) {
   #banner-wrapper:not(.mobile-hide-banner) {
+    /* 覆盖 Banner 组件写入的内联 top */
     top: 0 !important;
-    height: 60vh !important;
+    height: 60vh;
   }
 
   /* 主内容区域位置调整 */
   .absolute.w-full.z-30:not(.mobile-main-no-banner) {
+    /* 覆盖 MainGridLayout 写入的内联 top */
     top: 60vh !important;
     min-height: calc(100vh - 60vh);
   }
@@ -587,13 +562,13 @@ body.no-banner-mode #toc-inner-wrapper {
 
   .banner-text-overlay {
     padding: 1rem 1.5rem;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
 
   .banner-title {
-    font-size: 2.2rem !important;
+    font-size: 2.2rem;
     line-height: 1.3;
   }
 
@@ -666,7 +641,7 @@ body.no-banner-mode #toc-inner-wrapper {
 
   /* 当 Banner 隐藏时，完全移除水波纹以节省渲染资源 */
   .mobile-hide-banner #header-waves {
-    display: none !important;
+    display: none;
   }
 
   .waves svg {
@@ -674,17 +649,17 @@ body.no-banner-mode #toc-inner-wrapper {
   }
 
   .waves {
-    bottom: -1px !important;
-    position: absolute !important;
+    bottom: -1px;
+    position: absolute;
   }
 }
 
 /* 超小屏幕水波纹优化 */
 @media (max-width: 360px) {
   .waves {
-    height: 6vh !important;
+    height: 6vh;
     min-height: 50px;
-    max-height: 70px !important;
+    max-height: 70px;
   }
 }
 
@@ -694,127 +669,127 @@ body.no-banner-mode #toc-inner-wrapper {
 /* 极小高度屏幕 (高度 ≤ 500px) */
 @media (max-height: 500px) {
   #banner-wrapper {
-    height: 85vh !important;
+    height: 85vh;
     min-height: 350px;
   }
 
   .banner-text-overlay {
-    padding: 1rem !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
+    padding: 1rem;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
 
   .banner-title {
-    font-size: 2.8rem !important;
+    font-size: 2.8rem;
     line-height: 1.1;
-    margin-bottom: 0.5rem !important;
+    margin-bottom: 0.5rem;
   }
 
   .banner-subtitle {
-    font-size: 0.9rem !important;
+    font-size: 0.9rem;
     line-height: 1.2;
   }
 
   .waves {
-    height: 5vh !important;
+    height: 5vh;
     min-height: 40px;
-    max-height: 50px !important;
+    max-height: 50px;
   }
 }
 
 /* 小高度屏幕 (高度 501px - 600px) */
 @media (min-height: 501px) and (max-height: 600px) {
   #banner-wrapper {
-    height: 80vh !important;
+    height: 80vh;
     min-height: 400px;
   }
 
   .banner-text-overlay {
-    padding: 1.5rem !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
+    padding: 1.5rem;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
 
   .banner-title {
-    font-size: 3.2rem !important;
+    font-size: 3.2rem;
     line-height: 1.1;
-    margin-bottom: 0.75rem !important;
+    margin-bottom: 0.75rem;
   }
 
   .banner-subtitle {
-    font-size: 1rem !important;
+    font-size: 1rem;
     line-height: 1.3;
   }
 
   .waves {
-    height: 6vh !important;
+    height: 6vh;
     min-height: 50px;
-    max-height: 60px !important;
+    max-height: 60px;
   }
 }
 
 /* 中等高度屏幕 (高度 601px - 700px) */
 @media (min-height: 601px) and (max-height: 700px) {
   #banner-wrapper {
-    height: 75vh !important;
+    height: 75vh;
     min-height: 450px;
   }
 
   .banner-text-overlay {
-    padding: 2rem !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
+    padding: 2rem;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
 
   .banner-title {
-    font-size: 3.8rem !important;
+    font-size: 3.8rem;
     line-height: 1.1;
-    margin-bottom: 1rem !important;
+    margin-bottom: 1rem;
   }
 
   .banner-subtitle {
-    font-size: 1.125rem !important;
+    font-size: 1.125rem;
     line-height: 1.4;
   }
 
   .waves {
-    height: 8vh !important;
+    height: 8vh;
     min-height: 60px;
-    max-height: 80px !important;
+    max-height: 80px;
   }
 }
 
 /* 横屏模式特殊处理 */
 @media (orientation: landscape) and (max-height: 500px) {
   #banner-wrapper {
-    height: 90vh !important;
+    height: 90vh;
     min-height: 300px;
   }
 
   .banner-text-overlay {
-    padding: 1rem 2rem !important;
-    align-items: center !important;
-    justify-content: center !important;
-    text-align: center !important;
+    padding: 1rem 2rem;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
 
   .banner-title {
-    font-size: 2.8rem !important;
+    font-size: 2.8rem;
     line-height: 1.1;
-    margin-bottom: 0.5rem !important;
+    margin-bottom: 0.5rem;
   }
 
   .banner-subtitle {
-    font-size: 1rem !important;
+    font-size: 1rem;
     line-height: 1.2;
   }
 
   .waves {
-    height: 4vh !important;
+    height: 4vh;
     min-height: 30px;
-    max-height: 40px !important;
+    max-height: 40px;
   }
 }

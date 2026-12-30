@@ -62,6 +62,7 @@
 }
 
 #decrypted-content .astro-code {
+  /* Astro/Shiki 会在 pre 上写内联 background-color，需强制统一代码块底色 */
   background: var(--codeblock-bg) !important;
 }
 
@@ -77,9 +78,9 @@
 
 /* 代码块内的code元素不应用内联代码样式 */
 #decrypted-content .astro-code code {
-  background: transparent !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
   counter-reset: line; /* 重置行号计数器 */
   /* 移除强制白色，让语法高亮颜色显示 */
 }
@@ -95,7 +96,7 @@
 /* 注释 - 灰色 */
 :global(.dark) #decrypted-content .astro-code code .hljs-comment,
 :global(.dark) #decrypted-content .astro-code code .hljs-quote {
-  color: #75715e !important;
+  color: #75715e;
   font-style: italic;
 }
 
@@ -103,7 +104,7 @@
 :global(.dark) #decrypted-content .astro-code code .hljs-keyword,
 :global(.dark) #decrypted-content .astro-code code .hljs-selector-tag,
 :global(.dark) #decrypted-content .astro-code code .hljs-deletion {
-  color: #f92672 !important;
+  color: #f92672;
   font-weight: 600;
 }
 
@@ -115,7 +116,7 @@
 :global(.dark) #decrypted-content .astro-code code .hljs-selector-id,
 :global(.dark) #decrypted-content .astro-code code .hljs-selector-class,
 :global(.dark) #decrypted-content .astro-code code .hljs-regexp {
-  color: #f92672 !important;
+  color: #f92672;
 }
 
 /* 数字、字面量 - 紫色 */
@@ -127,12 +128,12 @@
 :global(.dark) #decrypted-content .astro-code code .hljs-params,
 :global(.dark) #decrypted-content .astro-code code .hljs-meta,
 :global(.dark) #decrypted-content .astro-code code .hljs-link {
-  color: #ae81ff !important;
+  color: #ae81ff;
 }
 
 /* 属性、函数名 - 绿色 */
 :global(.dark) #decrypted-content .astro-code code .hljs-attribute {
-  color: #a6e22e !important;
+  color: #a6e22e;
 }
 
 /* 字符串 - 黄色 */
@@ -140,31 +141,31 @@
 :global(.dark) #decrypted-content .astro-code code .hljs-symbol,
 :global(.dark) #decrypted-content .astro-code code .hljs-bullet,
 :global(.dark) #decrypted-content .astro-code code .hljs-addition {
-  color: #e6db74 !important;
+  color: #e6db74;
 }
 
 /* 标题、函数 - 青色 */
 :global(.dark) #decrypted-content .astro-code code .hljs-title,
 :global(.dark) #decrypted-content .astro-code code .hljs-section {
-  color: #66d9ef !important;
+  color: #66d9ef;
   font-weight: 600;
 }
 
 /* 深色主题默认文本颜色 - 浅灰色确保可读性 */
 :global(.dark) #decrypted-content .astro-code code {
-  color: #f8f8f2 !important;
+  color: #f8f8f2;
 }
 
 /* 深色主题 - 函数调用 - 绿色 */
 :global(.dark) #decrypted-content .astro-code code .hljs-function,
 :global(.dark) #decrypted-content .astro-code code .hljs-function > .hljs-title {
-  color: #a6e22e !important;
+  color: #a6e22e;
 }
 
 /* 深色主题 - 类名、构造函数 - 青色 */
 :global(.dark) #decrypted-content .astro-code code .hljs-class,
 :global(.dark) #decrypted-content .astro-code code .hljs-class > .hljs-title {
-  color: #66d9ef !important;
+  color: #66d9ef;
 }
 
 /* 深色主题 - 强调文本 */
@@ -183,7 +184,7 @@
 /* 注释和引用 - 灰色 */
 :root:not(.dark) #decrypted-content .astro-code code .hljs-comment,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-quote {
-  color: #6a737d !important;
+  color: #6a737d;
   font-style: italic;
 }
 
@@ -191,7 +192,7 @@
 :root:not(.dark) #decrypted-content .astro-code code .hljs-keyword,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-selector-tag,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-deletion {
-  color: #d73a49 !important;
+  color: #d73a49;
   font-weight: 600;
 }
 
@@ -203,7 +204,7 @@
 :root:not(.dark) #decrypted-content .astro-code code .hljs-selector-id,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-selector-class,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-regexp {
-  color: #e36209 !important;
+  color: #e36209;
 }
 
 /* 数字、字面量、内置函数 - 蓝色 */
@@ -215,14 +216,14 @@
 :root:not(.dark) #decrypted-content .astro-code code .hljs-params,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-meta,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-link {
-  color: #005cc5 !important;
+  color: #005cc5;
 }
 
 /* 属性、函数名、标题 - 紫色 */
 :root:not(.dark) #decrypted-content .astro-code code .hljs-attribute,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-title,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-section {
-  color: #6f42c1 !important;
+  color: #6f42c1;
   font-weight: 600;
 }
 
@@ -231,24 +232,24 @@
 :root:not(.dark) #decrypted-content .astro-code code .hljs-symbol,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-bullet,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-addition {
-  color: #032f62 !important;
+  color: #032f62;
 }
 
 /* 亮色主题默认文本颜色 - 深灰色确保可读性 */
 :root:not(.dark) #decrypted-content .astro-code code {
-  color: #24292e !important;
+  color: #24292e;
 }
 
 /* 亮色主题 - 函数调用 - 紫色 */
 :root:not(.dark) #decrypted-content .astro-code code .hljs-function,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-function > .hljs-title {
-  color: #6f42c1 !important;
+  color: #6f42c1;
 }
 
 /* 亮色主题 - 类名、构造函数 - 深蓝色 */
 :root:not(.dark) #decrypted-content .astro-code code .hljs-class,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-class > .hljs-title {
-  color: #005cc5 !important;
+  color: #005cc5;
   font-weight: 600;
 }
 
@@ -265,7 +266,7 @@
 /* 亮色主题 - 实体名称 - 深紫色 */
 :root:not(.dark) #decrypted-content .astro-code code .hljs-doctag,
 :root:not(.dark) #decrypted-content .astro-code code .hljs-formula {
-  color: #6f42c1 !important;
+  color: #6f42c1;
 }
 
 /* 确保语法高亮的span元素能够正确显示颜色 */
@@ -342,15 +343,15 @@
 @media (max-width: 768px) {
   /* 在移动端隐藏语言标识（与全局行为一致） */
   #decrypted-content .frame.has-language-badge [data-language]::before {
-    display: none !important;
+    display: none;
   }
 }
 
 #decrypted-content .expressive-code pre.wrap {
-  padding: 0 !important;
+  padding: 0;
 }
 
 #decrypted-content .expressive-code pre code {
-  background-color: transparent !important;
-  padding: 1rem 0 1rem 0 !important;
+  background-color: transparent;
+  padding: 1rem 0 1rem 0;
 }

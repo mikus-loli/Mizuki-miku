@@ -161,7 +161,7 @@ html.is-animating .transition-swup-fade {
 .is-theme-transitioning .waves > .parallax use,
 .is-theme-transitioning .sakura-canvas,
 .is-theme-transitioning .animation-element {
-  animation-play-state: paused !important;
+  animation-play-state: paused;
 }
 
 /* 移动端性能优化 */
@@ -175,7 +175,7 @@ html.is-animating .transition-swup-fade {
   }
 }
 
-/* 减少动画的用户偏好设置 */
+/* 减少动画的用户偏好设置（需强制覆盖组件写入的内联 animation-duration / will-change） */
 @media (prefers-reduced-motion: reduce) {
   .transition-main,
   .transition-leaving,
@@ -195,37 +195,38 @@ html.is-animating .transition-swup-fade {
 
 /* Pio 看板娘容器 - 页面切换时保持稳定 */
 .pio-container {
-  position: fixed !important;
+  position: fixed;
+  /* pio.js 拖拽时会写内联 bottom:auto，需强制固定底部定位 */
   bottom: 0 !important;
-  z-index: 52 !important;
-  transform: none !important;
-  transition: none !important;
-  will-change: auto !important;
-  backface-visibility: visible !important;
+  z-index: 52;
+  transform: none;
+  transition: none;
+  will-change: auto;
+  backface-visibility: visible;
 }
 
 html.is-changing .pio-container,
 html.is-animating .pio-container,
 html.is-leaving .pio-container,
 html.is-entering .pio-container {
-  position: fixed !important;
-  bottom: 0 !important;
-  transform: none !important;
-  transition: none !important;
+  position: fixed;
+  bottom: 0;
+  transform: none;
+  transition: none;
 }
 
 /* Pio 对话框 - 页面切换时保持稳定 */
 .pio-container .pio-dialog {
-  position: absolute !important;
-  transform: none !important;
+  position: absolute;
+  transform: none;
 }
 
 html.is-changing .pio-container .pio-dialog,
 html.is-animating .pio-container .pio-dialog,
 html.is-leaving .pio-container .pio-dialog,
 html.is-entering .pio-container .pio-dialog {
-  transform: none !important;
-  transition: none !important;
-  opacity: 0 !important;
-  visibility: hidden !important;
+  transform: none;
+  transition: none;
+  opacity: 0;
+  visibility: hidden;
 }
