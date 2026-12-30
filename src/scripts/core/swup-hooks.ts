@@ -43,10 +43,30 @@ export class SwupHooksManager {
 	private handlers: SwupHookHandlers;
 
 	private cachedElements: Map<string, Element | null> = new Map();
+	private pendingTimers: Set<ReturnType<typeof setTimeout>> = new Set();
 
 	constructor(bannerEnabled: boolean, handlers: SwupHookHandlers = {}) {
 		this.bannerEnabled = bannerEnabled;
 		this.handlers = handlers;
+	}
+
+	/**
+	 * 调度过渡期间的延迟回调，便于在导航切换或销毁时统一取消
+	 */
+	private scheduleTimer(fn: () => void, delay: number): void {
+		const timer = setTimeout(() => {
+			this.pendingTimers.delete(timer);
+			fn();
+		}, delay);
+		this.pendingTimers.add(timer);
+	}
+
+	/**
+	 * 取消所有尚未执行的过渡延迟回调
+	 */
+	private clearPendingTimers(): void {
+		this.pendingTimers.forEach((timer) => clearTimeout(timer));
+		this.pendingTimers.clear();
 	}
 
 	private getCachedElement(selector: string): Element | null {
@@ -131,6 +151,9 @@ export class SwupHooksManager {
 	 */
 	private registerVisitStartHook(): void {
 		window.swup!.hooks.on("visit:start", (visit: VisitObject) => {
+			// 取消上一次导航遗留的延迟回调，避免覆盖新页面状态
+			this.clearPendingTimers();
+
 			// 清理上一页的 Fancybox
 			this.handlers.cleanupFancybox?.();
 
@@ -178,7 +201,7 @@ export class SwupHooksManager {
 	 */
 	private registerVisitEndHook(): void {
 		window.swup!.hooks.on("visit:end", (_visit: VisitObject) => {
-			setTimeout(() => {
+			this.scheduleTimer(() => {
 				// 隐藏高度扩展元素
 				this.extendPageHeight(true);
 
@@ -218,7 +241,7 @@ export class SwupHooksManager {
 			const hasMobileTOC = typeof window.mobileTOCInit === "function";
 
 			if (hasDesktopTOC || hasMobileTOC) {
-				setTimeout(() => {
+				this.scheduleTimer(() => {
 					if (hasDesktopTOC) {
 						tocElement?.init?.();
 					}
@@ -307,10 +330,10 @@ export class SwupHooksManager {
 		if (bannerWrapper && mainContentWrapper) {
 			if (isHomePage) {
 				// 首页：延迟移除隐藏类
-				setTimeout(() => {
+				this.scheduleTimer(() => {
 					bannerWrapper.classList.remove("mobile-hide-banner");
 				}, ANIMATION_CONFIG.mobileBannerDelay);
-				setTimeout(() => {
+				this.scheduleTimer(() => {
 					mainContentWrapper.classList.remove(
 						"mobile-main-no-banner",
 					);
@@ -318,7 +341,7 @@ export class SwupHooksManager {
 			} else {
 				// 非首页：分阶段隐藏
 				bannerWrapper.classList.add("mobile-hide-banner");
-				setTimeout(() => {
+				this.scheduleTimer(() => {
 					mainContentWrapper.classList.add("mobile-main-no-banner");
 				}, ANIMATION_CONFIG.mobileBannerDelay);
 			}
@@ -416,7 +439,7 @@ export class SwupHooksManager {
 	 * 用于初始化评论系统
 	 */
 	private dispatchPageLoadedEvent(): void {
-		setTimeout(() => {
+		this.scheduleTimer(() => {
 			if (
 				document.getElementById("tcomment") ||
 				document.getElementById("giscus-container")
@@ -437,5 +460,13 @@ export class SwupHooksManager {
 	 */
 	updateHandlers(handlers: Partial<SwupHookHandlers>): void {
 		this.handlers = { ...this.handlers, ...handlers };
+	}
+
+	/**
+	 * 清理资源：取消所有待执行的过渡定时器与元素缓存
+	 */
+	destroy(): void {
+		this.clearPendingTimers();
+		this.clearCache();
 	}
 }
