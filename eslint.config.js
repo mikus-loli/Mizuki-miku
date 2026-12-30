@@ -154,14 +154,6 @@ export default tseslint.config(
 		},
 	},
 
-	// Forbidden concurrent worktree file (music player UI); keep rule off until owners merge
-	{
-		files: ["src/components/widgets/music-player/MusicPlayer.svelte"],
-		rules: {
-			"@typescript-eslint/no-unused-vars": "off",
-		},
-	},
-
 	// Astro files (browser environment)
 	{
 		files: ["**/*.astro"],

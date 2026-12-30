@@ -13,7 +13,6 @@
 	import MiniPlayer from "./organisms/MiniPlayer.svelte";
 	import PlayerBar from "./organisms/PlayerBar.svelte";
 	import Playlist from "./organisms/Playlist.svelte";
-	import type { RepeatMode, Song } from "./types";
 
 	let state: MusicPlayerState = musicPlayerStore.getState();
 	const showFloatingPlayer = musicPlayerConfig.showFloatingPlayer;
@@ -190,7 +189,7 @@
 		musicPlayerStore.hideError();
 	}
 
-	function volumeBarRef(node: HTMLElement) {}
+	function volumeBarRef(_node: HTMLElement) {}
 
 	function canSkip(): boolean {
 		return musicPlayerStore.canSkip();
