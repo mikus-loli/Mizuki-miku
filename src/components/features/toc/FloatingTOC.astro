@@ -26,7 +26,6 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		id="floating-toc-btn"
 		icon="material-symbols:format-list-bulleted-rounded"
 		ariaLabel={i18n(I18nKey.tableOfContents)}
-		onclick="window.toggleFloatingTOC()"
 		class="hide"
 	/>
 	<div id="floating-toc-panel" class="floating-toc-panel">
@@ -35,7 +34,7 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 				{i18n(I18nKey.tableOfContents)}
 			</h3>
 			<button
-				onclick="window.toggleFloatingTOC()"
+				id="floating-toc-close-btn"
 				aria-label="Close TOC"
 				class="btn-plain rounded-lg h-8 w-8 active:scale-90"
 			>
@@ -195,8 +194,18 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		scrollToHeading,
 	} from "./utils/toc-utils";
 
+	function escapeHTML(value: string): string {
+		return value
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;")
+			.replace(/'/g, "&#39;");
+	}
+
 	interface FloatingTOCState {
 		btn: HTMLElement | null;
+		closeBtn: HTMLElement | null;
 		panel: HTMLElement | null;
 		content: HTMLElement | null;
 		wrapper: HTMLElement | null;
@@ -209,10 +218,12 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		state: FloatingTOCState;
 		navbarOffset = 80;
 		documentEventsBound = false;
+		nodeEventsController: AbortController | null = null;
 
 		constructor() {
 			this.state = {
 				btn: document.getElementById("floating-toc-btn"),
+				closeBtn: document.getElementById("floating-toc-close-btn"),
 				panel: document.getElementById("floating-toc-panel"),
 				content: document.getElementById("floating-toc-content"),
 				wrapper: document.querySelector(".floating-toc-wrapper"),
@@ -328,12 +339,12 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 					const indent = 0.5 + item.depth;
 					const badge =
 						item.depth === 0
-							? `<span class="floating-toc-badge">${item.badge || ""}</span>`
+							? `<span class="floating-toc-badge">${escapeHTML(item.badge || "")}</span>`
 							: item.depth === 1
 								? '<span class="floating-toc-dot"></span>'
 								: '<span class="floating-toc-dot-small"></span>';
 
-					return `<a href="#${item.id}" class="floating-toc-item" style="padding-left: ${indent}rem" data-level="${item.depth}">${badge}<span class="floating-toc-text">${item.text}</span></a>`;
+					return `<a href="#${escapeHTML(item.id)}" class="floating-toc-item" style="padding-left: ${indent}rem" data-level="${item.depth}">${badge}<span class="floating-toc-text">${escapeHTML(item.text)}</span></a>`;
 				})
 				.join("");
 
@@ -344,24 +355,45 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		}
 
 		bindEvents() {
-			const { btn, content } = this.state;
+			this.nodeEventsController?.abort();
+			const controller = new AbortController();
+			this.nodeEventsController = controller;
+			const { signal } = controller;
+			const { btn, closeBtn, content } = this.state;
 
-			btn?.addEventListener("click", (e) => {
-				e.stopPropagation();
-				this.toggle();
-			});
+			btn?.addEventListener(
+				"click",
+				(e) => {
+					e.stopPropagation();
+					this.toggle();
+				},
+				{ signal },
+			);
 
-			content?.addEventListener("click", (e) => {
-				const link = (e.target as Element).closest("a");
-				if (link instanceof HTMLAnchorElement) {
-					e.preventDefault();
-					const id = link.getAttribute("href")?.slice(1);
-					if (id) {
-						scrollToHeading(id, this.navbarOffset);
-						this.close();
+			closeBtn?.addEventListener(
+				"click",
+				(e) => {
+					e.stopPropagation();
+					this.close();
+				},
+				{ signal },
+			);
+
+			content?.addEventListener(
+				"click",
+				(e) => {
+					const link = (e.target as Element).closest("a");
+					if (link instanceof HTMLAnchorElement) {
+						e.preventDefault();
+						const id = link.getAttribute("href")?.slice(1);
+						if (id) {
+							scrollToHeading(id, this.navbarOffset);
+							this.close();
+						}
 					}
-				}
-			});
+				},
+				{ signal },
+			);
 
 			// document 级监听跨 Swup 换页存活，只绑一次；节点引用每次从 state 取，
 			// 避免 reinit 后仍用旧 wrapper/content 判断。
@@ -408,6 +440,9 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 			}
 			this.close();
 			this.state.btn = document.getElementById("floating-toc-btn");
+			this.state.closeBtn = document.getElementById(
+				"floating-toc-close-btn",
+			);
 			this.state.panel = document.getElementById("floating-toc-panel");
 			this.state.content = document.getElementById(
 				"floating-toc-content",
@@ -421,22 +456,11 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 		}
 	}
 
-	window.toggleFloatingTOC = function () {
-		const panel = document.getElementById("floating-toc-panel");
-		const btn = document.getElementById("floating-toc-btn");
-		if (!panel) return;
-
-		const isHidden = !panel.classList.contains("show");
-		if (isHidden) {
-			panel.classList.add("show");
-			btn?.classList.add("active");
-		} else {
-			panel.classList.remove("show");
-			btn?.classList.remove("active");
-		}
-	};
-
 	let floatingTOCInstance: FloatingTOC | null = null;
+
+	window.toggleFloatingTOC = () => {
+		floatingTOCInstance?.toggle();
+	};
 
 	function initFloatingTOC() {
 		if (floatingTOCInstance) {
