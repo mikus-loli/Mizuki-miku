@@ -248,6 +248,19 @@ export const siteConfig: SiteConfig = {
 		enable: false, // 是否启用第三方统计（Microsoft Clarity），默认关闭，启用可能影响 Lighthouse 评分
 		clarityId: "", // Clarity 项目 ID
 	},
+
+	// Google Tag Manager 容器 ID，留空则不加载 GTM
+	gtmId: "GTM-KRX3XGVH",
+
+	// Umami 统计配置（自行部署后填写 src 与 websiteId，关闭或留空时不渲染）
+	umami: {
+		enable: true, // 是否启用 Umami 统计
+		src: "https://umami.mikus.ink/script.js", // Umami 脚本地址
+		websiteId: "f4320e52-859c-4431-bfab-6e43f70aeec0", // Umami 站点 ID
+	},
+
+	// 首屏提前建连的跨域源（统计脚本、图床等）
+	preconnectOrigins: ["https://umami.mikus.ink", "https://image.mikus.ink"],
 };
 export const fullscreenWallpaperConfig: FullscreenWallpaperConfig = {
 	src: {
@@ -556,7 +569,7 @@ export const sidebarLayoutConfig: SidebarLayoutConfig = {
 		{
 			// 组件类型：标签组件
 			type: "tags",
-			// 组件位置："sticky" 表示粘性定位
+			// 组件位置："top" 表示固定在顶部
 			position: "top",
 			// CSS 类名
 			class: "onload-animation",
@@ -666,12 +679,12 @@ export const sakuraConfig: SakuraConfig = {
 
 // Pio 看板娘配置
 export const pioConfig: import("./types/config").PioConfig = {
-	enable: true, // 禁用看板娘以提升性能
+	enable: true, // 启用看板娘
 	models: ["/pio/models/miku/miku.model3.json"], // 默认模型路径
 	position: "left", // 模型位置
 	width: 280, // 默认宽度
 	height: 420, // 默认高度
-	mode: "fixed", // 默认为可拖拽模式
+	mode: "fixed", // 展现模式："fixed" 固定定位（可选 "static" | "fixed" | "draggable"）
 	hiddenOnMobile: true, // 已废弃，使用 minResolution 替代
 	minResolution: {
 		width: 1280, // 最小屏幕宽度阈值，低于此值时隐藏

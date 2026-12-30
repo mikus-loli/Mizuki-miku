@@ -166,6 +166,9 @@ export interface SiteConfig {
 	showLastModified: boolean; // 控制"上次编辑"卡片显示的开关
 	pageProgressBar?: PageProgressBarConfig; // 页面顶部进度条配置
 	thirdPartyAnalytics?: ThirdPartyAnalyticsConfig; // 第三方统计配置
+	gtmId?: string; // Google Tag Manager 容器 ID，留空则不加载 GTM
+	umami?: UmamiAnalyticsConfig; // Umami 统计配置
+	preconnectOrigins?: string[]; // 首屏提前建连的跨域源列表
 }
 
 export interface Favicon {
@@ -481,4 +484,13 @@ export interface PageProgressBarConfig {
 export interface ThirdPartyAnalyticsConfig {
 	enable: boolean; // 是否启用第三方统计（Microsoft Clarity），默认关闭
 	clarityId?: string; // Clarity 项目 ID
+}
+
+/**
+ * Umami 统计配置（脚本可自行部署，留空或关闭时不渲染）
+ */
+export interface UmamiAnalyticsConfig {
+	enable?: boolean; // 是否启用 Umami 统计
+	src?: string; // 脚本地址，例如 https://umami.example.com/script.js
+	websiteId?: string; // Umami 站点 ID
 }
