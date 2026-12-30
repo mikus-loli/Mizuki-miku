@@ -189,19 +189,12 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 	import { findActiveHeadingIndex } from "./hooks/useTocHighlight";
 	import { throttle } from "./hooks/useTocScroll";
 	import {
+		escapeHTML,
+		extractHeadings,
 		generateTOCItems,
 		getTOCConfig,
 		scrollToHeading,
 	} from "./utils/toc-utils";
-
-	function escapeHTML(value: string): string {
-		return value
-			.replace(/&/g, "&amp;")
-			.replace(/</g, "&lt;")
-			.replace(/>/g, "&gt;")
-			.replace(/"/g, "&quot;")
-			.replace(/'/g, "&#39;");
-	}
 
 	interface FloatingTOCState {
 		btn: HTMLElement | null;
@@ -303,11 +296,9 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 				return;
 			}
 
-			const allHeadings = container.querySelectorAll(
-				"h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]",
-			);
+			const headings = extractHeadings();
 
-			if (allHeadings.length === 0) {
+			if (headings.length === 0) {
 				wrapper?.classList.remove("active-toc");
 				wrapper?.classList.add("no-toc");
 				btn?.classList.add("hide");
@@ -319,16 +310,8 @@ const useJapaneseBadge = siteConfig.toc.useJapaneseBadge;
 			wrapper?.classList.add("active-toc");
 			btn?.classList.remove("hide");
 
-			const headings = Array.from(allHeadings) as HTMLElement[];
 			const config = getTOCConfig();
-			const tocItems = generateTOCItems(
-				headings.map((h) => ({
-					id: h.id,
-					text: (h.textContent || "").replace(/#+\s*$/, ""),
-					level: parseInt(h.tagName[1], 10),
-				})),
-				config,
-			);
+			const tocItems = generateTOCItems(headings, config);
 
 			this.state.headings = tocItems.map(
 				(item) => document.getElementById(item.id)!,

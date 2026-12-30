@@ -2,8 +2,20 @@
  * TOC 组件共享工具函数
  */
 
-import type { HeadingData, TOCConfig, TOCItem } from "../types/toc";
+import type { HeadingData, TOCConfig, TOCItem } from "../types";
 import { getKatakanaBadge } from "./japanese-katakana";
+
+/**
+ * 转义 HTML 特殊字符，避免标题文本注入 innerHTML
+ */
+export function escapeHTML(value: string): string {
+	return value
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
 
 /**
  * 从 DOM 中提取标题数据
@@ -46,28 +58,39 @@ export function getMinLevel(headings: HeadingData[]): number {
  * @param config - TOC 配置
  * @returns TOC 条目数组
  */
+export interface GenerateTOCItemsOptions {
+	/**
+	 * 深度与过滤计算的基准标题级别。
+	 * 默认取标题列表中的最小级别；需要按绝对级别过滤时（如移动端）显式传入 1。
+	 */
+	baseLevel?: number;
+	/** 非基准级别条目的徽章值（默认 undefined） */
+	nonTopBadge?: string;
+}
+
 export function generateTOCItems(
 	headings: HeadingData[],
 	config: TOCConfig,
+	options: GenerateTOCItemsOptions = {},
 ): TOCItem[] {
 	if (headings.length === 0) {
 		return [];
 	}
 
-	const minLevel = getMinLevel(headings);
+	const minLevel = options.baseLevel ?? getMinLevel(headings);
 	const maxDepth = config.depth;
 
-	let h1Count = 0;
+	let topLevelCount = 0;
 
 	return headings
 		.filter((h) => h.level < minLevel + maxDepth)
 		.map((h) => {
 			const depth = h.level - minLevel;
-			let badge: string | undefined;
+			let badge: string | undefined = options.nonTopBadge;
 
 			if (h.level === minLevel) {
-				badge = getKatakanaBadge(h1Count, config.useJapaneseBadge);
-				h1Count++;
+				badge = getKatakanaBadge(topLevelCount, config.useJapaneseBadge);
+				topLevelCount++;
 			}
 
 			return {

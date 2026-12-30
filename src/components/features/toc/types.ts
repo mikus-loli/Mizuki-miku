@@ -51,3 +51,25 @@ export interface TOCBaseProps {
 	/** 自定义类名 */
 	class?: string;
 }
+
+/**
+ * TOC 观察器配置选项
+ */
+export interface TOCObserverOptions {
+	/** 根部边距 */
+	rootMargin?: string;
+	/** 阈值 */
+	threshold?: number;
+	/** 活动标题变化回调 */
+	onActiveChange?: (id: string) => void;
+}
+
+/**
+ * TOC 滚动配置选项
+ */
+export interface TOCScrollOptions {
+	/** 顶部偏移量（用于导航栏） */
+	offset?: number;
+	/** 是否平滑滚动 */
+	behavior?: ScrollBehavior;
+}

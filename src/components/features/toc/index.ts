@@ -9,10 +9,6 @@
 export { default as FloatingTOC } from "./FloatingTOC.astro";
 export { default as SidebarTOC } from "./SidebarTOC.astro";
 
-// 子组件导出
-export { default as TOCBadge } from "./components/TOCBadge.astro";
-export { default as TOCItemComponent } from "./components/TOCItem.astro";
-
 // 类型导出
 export type {
 	HeadingData,
@@ -21,12 +17,13 @@ export type {
 	TOCItem,
 	TOCObserverOptions,
 	TOCScrollOptions,
-} from "./types/toc";
+} from "./types";
 
 // 工具函数导出
 export {
 	calculateReadingProgress,
 	createHeadingObserver,
+	escapeHTML,
 	extractHeadings,
 	generateTOCItems,
 	getMinLevel,
@@ -54,18 +51,9 @@ export {
 	updateProgressRing,
 } from "./hooks/useTocScroll";
 
-// Calculator utilities
+// Japanese katakana badges
 export {
 	getKatakanaBadge,
 	JAPANESE_KATAKANA,
 	KATAKANA_COUNT,
 } from "./utils/japanese-katakana";
-export {
-	getMinLevel as calcMinLevel,
-	generateTOCItems as calcTOCItems,
-	getBadgeClass,
-	getBadgeText,
-	getIndentClass,
-	getTextClass,
-	isInRange,
-} from "./utils/toc-calculator";
