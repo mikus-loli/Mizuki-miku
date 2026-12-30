@@ -51,11 +51,11 @@ const { id, icon, ariaLabel, onclick, class: className = "" } = Astro.props;
 		transform: scale(0.5)
 		opacity: 0
 		pointer-events: none
-		height: 0 !important
-		width: 0 !important
-		margin: 0 !important
-		border-width: 0 !important
-		padding: 0 !important
+		height: 0
+		width: 0
+		margin: 0
+		border-width: 0
+		padding: 0
 
 		:global(svg)
 			opacity: 0
@@ -72,7 +72,7 @@ const { id, icon, ariaLabel, onclick, class: className = "" } = Astro.props;
 		background: var(--btn-card-bg-active)
 
 :global(.dark) .floating-btn
-	border: 1px solid rgba(255, 255, 255, 0.15)
+	border-color: rgba(255, 255, 255, 0.15)
 	color: var(--primary, #60a5fa)
 
 	&:hover

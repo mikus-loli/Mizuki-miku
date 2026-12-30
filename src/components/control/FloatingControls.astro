@@ -87,27 +87,27 @@ const { headings = [] } = Astro.props;
 		max-height: 0;
 		opacity: 0;
 		transform: translateY(0.25rem) scale(0.92);
-		margin-top: 0 !important;
+		margin-top: 0;
 		pointer-events: none;
 	}
 
 	:global(html.fab-visibility-locked #floating-toc-btn.fab-lock-visible),
 	:global(html.fab-visibility-locked #back-to-home-btn.fab-lock-visible),
 	:global(html.fab-visibility-locked #back-to-top-btn.fab-lock-visible) {
-		min-width: var(--fab-button-size) !important;
-		min-height: var(--fab-button-size) !important;
-		transform: scale(1) !important;
-		opacity: 1 !important;
-		pointer-events: auto !important;
-		width: var(--fab-button-size) !important;
-		height: var(--fab-button-size) !important;
-		margin: 0 !important;
-		border-width: 1px !important;
-		border-style: solid !important;
-		border-color: rgba(255, 255, 255, 0.15) !important;
-		padding: 0.25rem !important;
-		overflow: hidden !important;
-		box-sizing: border-box !important;
+		min-width: var(--fab-button-size);
+		min-height: var(--fab-button-size);
+		transform: scale(1);
+		opacity: 1;
+		pointer-events: auto;
+		width: var(--fab-button-size);
+		height: var(--fab-button-size);
+		margin: 0;
+		border-width: 1px;
+		border-style: solid;
+		border-color: rgba(255, 255, 255, 0.15);
+		padding: 0.25rem;
+		overflow: hidden;
+		box-sizing: border-box;
 	}
 
 	:global(
@@ -119,40 +119,40 @@ const { headings = [] } = Astro.props;
 	:global(
 		html:not(.dark).fab-visibility-locked #back-to-top-btn.fab-lock-visible
 	) {
-		border-color: var(--line-color) !important;
+		border-color: var(--line-color);
 	}
 
 	:global(html.fab-visibility-locked #floating-toc-btn.fab-lock-visible.hide),
 	:global(html.fab-visibility-locked #back-to-home-btn.fab-lock-visible.hide),
 	:global(html.fab-visibility-locked #back-to-top-btn.fab-lock-visible.hide) {
-		transform: scale(1) !important;
-		opacity: 1 !important;
-		pointer-events: auto !important;
-		width: var(--fab-button-size) !important;
-		height: var(--fab-button-size) !important;
-		min-width: var(--fab-button-size) !important;
-		min-height: var(--fab-button-size) !important;
-		margin: 0 !important;
-		padding: 0.25rem !important;
-		border-width: 1px !important;
-		border-style: solid !important;
+		transform: scale(1);
+		opacity: 1;
+		pointer-events: auto;
+		width: var(--fab-button-size);
+		height: var(--fab-button-size);
+		min-width: var(--fab-button-size);
+		min-height: var(--fab-button-size);
+		margin: 0;
+		padding: 0.25rem;
+		border-width: 1px;
+		border-style: solid;
 	}
 
 	:global(html.fab-visibility-locked #floating-toc-btn.fab-lock-visible svg),
 	:global(html.fab-visibility-locked #back-to-home-btn.fab-lock-visible svg),
 	:global(html.fab-visibility-locked #back-to-top-btn.fab-lock-visible svg) {
-		opacity: 1 !important;
+		opacity: 1;
 	}
 
 	:global(
 		html.fab-visibility-locked .floating-control-item.fab-lock-collapsed
 	) {
-		max-height: 0 !important;
-		opacity: 0 !important;
-		transform: translateY(0.25rem) scale(0.92) !important;
-		margin-top: 0 !important;
-		pointer-events: none !important;
-		overflow: hidden !important;
+		max-height: 0;
+		opacity: 0;
+		transform: translateY(0.25rem) scale(0.92);
+		margin-top: 0;
+		pointer-events: none;
+		overflow: hidden;
 	}
 
 	@media (max-width: 1024px) {

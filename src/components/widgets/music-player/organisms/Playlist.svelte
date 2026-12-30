@@ -79,17 +79,17 @@
 
 	@media (max-width: 768px) {
 		.playlist-panel {
-			width: 280px !important;
-			max-width: 280px !important;
-			right: var(--fab-group-right, 0.75rem) !important;
+			width: 280px;
+			max-width: 280px;
+			right: var(--fab-group-right, 0.75rem);
 		}
 	}
 
 	@media (max-width: 480px) {
 		.playlist-panel {
-			width: 260px !important;
-			max-width: 260px !important;
-			right: var(--fab-group-right, 0.5rem) !important;
+			width: 260px;
+			max-width: 260px;
+			right: var(--fab-group-right, 0.5rem);
 		}
 	}
 </style>
