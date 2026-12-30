@@ -26,9 +26,9 @@ async function getAnimeModeFromConfig() {
 
 function runScript(scriptPath) {
 	return new Promise((resolve, reject) => {
-		const script = spawn("node", [scriptPath], {
+		const script = spawn(process.execPath, [scriptPath], {
 			stdio: "inherit",
-			shell: true,
+			shell: false,
 		});
 
 		script.on("close", (code) => {

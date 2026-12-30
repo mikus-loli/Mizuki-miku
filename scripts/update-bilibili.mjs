@@ -1,10 +1,9 @@
+import { realpathSync } from "fs";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import axios from "axios";
 import { loadEnv } from "./load-env.js";
-
-loadEnv();
 
 const API_BASE = "https://api.bilibili.com/x/space/bangumi/follow/list";
 const PAGE_SIZE = 30;
@@ -26,6 +25,35 @@ const STATUS_MAP = {
 
 // 延迟函数
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// 格式化封面 URL：升级 https → 按需追加 WebP 参数 → 最后统一加一次镜像前缀
+export function formatBilibiliCoverUrl(cover, coverMirror = "", useWebp = true) {
+	if (!cover) return "";
+
+	let result = cover;
+	// 确保使用 https
+	if (result.startsWith("http://")) {
+		result = result.replace("http://", "https://");
+	}
+	// 如果需要WebP格式（在原始 URL 上改写路径，避免镜像前缀干扰 pathname）
+	if (useWebp && !result.includes("@")) {
+		try {
+			const urlObj = new URL(result);
+			// 如果路径中还没有尺寸参数，添加WebP优化参数
+			if (!urlObj.pathname.includes("@")) {
+				urlObj.pathname += "@220w_280h.webp";
+				result = urlObj.toString();
+			}
+		} catch {
+			// URL解析失败，使用原始封面
+		}
+	}
+	// 如果需要使用镜像源（仅在最后拼接一次）
+	if (coverMirror) {
+		result = `${coverMirror}${result}`;
+	}
+	return result;
+}
 
 // 带重试机制的请求
 async function withRetry(apiCall, retries = 3) {
@@ -149,37 +177,11 @@ async function getData(
 
 	return (response?.data?.data?.list || []).map((bangumi) => {
 		// 处理封面图
-		let cover = bangumi?.cover || "";
-		if (cover) {
-			try {
-				// 确保使用 https
-				if (cover.startsWith("http://")) {
-					cover = cover.replace("http://", "https://");
-				}
-				// 如果需要使用镜像源
-				if (coverMirror) {
-					cover = `${coverMirror}${cover}`;
-				}
-				// 如果需要WebP格式
-				if (useWebp && !cover.includes("@")) {
-					try {
-						const urlObj = new URL(cover);
-						// 如果路径中还没有尺寸参数，添加WebP优化参数
-						if (!urlObj.pathname.includes("@")) {
-							urlObj.pathname += "@220w_280h.webp";
-							cover = urlObj.toString();
-							if (coverMirror) {
-								cover = `${coverMirror}${cover}`;
-							}
-						}
-					} catch {
-						// URL解析失败，使用原始封面
-					}
-				}
-			} catch {
-				// URL处理失败，使用原始封面
-			}
-		}
+		const cover = formatBilibiliCoverUrl(
+			bangumi?.cover || "",
+			coverMirror,
+			useWebp,
+		);
 
 		// 处理观看进度
 		let progress = 0;
@@ -318,6 +320,7 @@ async function processData(
 }
 
 async function main() {
+	loadEnv();
 	console.log("Initializing Bilibili data update script...");
 
 	const animeMode = await getAnimeModeFromConfig();
@@ -385,8 +388,21 @@ async function main() {
 	console.log(`  - Completed: ${completed.length}`);
 }
 
-main().catch((err) => {
-	console.error("\n✘ Script execution error:");
-	console.error(err);
-	process.exit(1);
-});
+function isMainModule() {
+	if (!process.argv[1]) return false;
+	const modulePath = fileURLToPath(import.meta.url);
+	try {
+		return realpathSync(process.argv[1]) === realpathSync(modulePath);
+	} catch {
+		// 虚拟路径或无法解析时回退到 path.resolve 比较
+		return path.resolve(process.argv[1]) === path.resolve(modulePath);
+	}
+}
+
+if (isMainModule()) {
+	main().catch((err) => {
+		console.error("\n✘ Script execution error:");
+		console.error(err);
+		process.exit(1);
+	});
+}

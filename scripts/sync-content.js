@@ -1,4 +1,4 @@
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -43,10 +43,14 @@ if (!fs.existsSync(CONTENT_DIR)) {
 
 	try {
 		console.log(`正在克隆内容仓库：${CONTENT_REPO_URL}`);
-		execSync(`git clone --depth 1 ${CONTENT_REPO_URL} ${CONTENT_DIR}`, {
-			stdio: "inherit",
-			cwd: rootDir,
-		});
+		execFileSync(
+			"git",
+			["clone", "--depth", "1", "--", CONTENT_REPO_URL, CONTENT_DIR],
+			{
+				stdio: "inherit",
+				cwd: rootDir,
+			},
+		);
 		console.log("内容仓库克隆成功");
 	} catch (error) {
 		console.error("克隆失败：", error.message);
@@ -58,7 +62,7 @@ if (!fs.existsSync(CONTENT_DIR)) {
 	if (fs.existsSync(path.join(CONTENT_DIR, ".git"))) {
 		try {
 			console.log("正在拉取最新内容...");
-			execSync("git pull --allow-unrelated-histories", {
+			execFileSync("git", ["pull", "--allow-unrelated-histories"], {
 				stdio: "inherit",
 				cwd: CONTENT_DIR,
 			});
