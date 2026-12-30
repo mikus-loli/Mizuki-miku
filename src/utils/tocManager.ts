@@ -110,7 +110,7 @@ export class TOCManager {
 
 	private generateBadgeContent(depth: number, heading1Count: number): string {
 		if (depth === this.minDepth) {
-			return heading1Count.toString();
+			return this.escapeHtmlAttr(heading1Count.toString());
 		}
 		if (depth === this.minDepth + 1) {
 			return '<span class="toc-badge-dot"></span>';
@@ -186,19 +186,20 @@ export class TOCManager {
 			}
 
 			const escapedHeadingText = this.escapeHtmlAttr(headingText);
+			const escapedHeadingId = this.escapeHtmlAttr(heading.id);
 
 			tocHTML += `
-        <a 
-          href="#${heading.id}" 
+        <a
+          href="#${escapedHeadingId}"
 			  class="toc-item toc-level-${depthLevel}"
-          data-heading-id="${heading.id}"
+          data-heading-id="${escapedHeadingId}"
 		  aria-label="${escapedHeadingText}"
 		  title="${escapedHeadingText}"
         >
 			  <div class="toc-badge ${depth === this.minDepth ? "toc-badge-index" : ""}">
             ${badgeContent}
           </div>
-			  <div class="toc-label ${depth <= this.minDepth + 1 ? "toc-label-primary" : "toc-label-secondary"}">${headingText}</div>
+			  <div class="toc-label ${depth <= this.minDepth + 1 ? "toc-label-primary" : "toc-label-secondary"}">${escapedHeadingText}</div>
         </a>
       `;
 		});
