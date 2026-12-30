@@ -198,18 +198,21 @@ function processExternalPhotos(
 	return photos;
 }
 
-function parseFileName(fileName: string): { baseName: string; tags: string[] } {
+export function parseFileName(fileName: string): {
+	baseName: string;
+	tags: string[];
+} {
 	// 匹配文件名中的标签，格式为：文件名_标签1_标签2.扩展名
-	const parts = path.basename(fileName, path.extname(fileName)).split("_");
+	const nameWithoutExt = path.basename(fileName, path.extname(fileName));
+	const parts = nameWithoutExt.split("_");
 
 	if (parts.length > 1) {
 		// 第一部分作为基本名称，其余部分作为标签
-		const baseName = parts.slice(0, -2).join("_");
-		const tags = parts.slice(-2);
+		const baseName = parts[0] || nameWithoutExt;
+		const tags = parts.slice(1).filter(Boolean);
 		return { baseName, tags };
 	}
 
 	// 如果没有标签，返回不带扩展名的文件名
-	const baseName = path.basename(fileName, path.extname(fileName));
-	return { baseName, tags: [] };
+	return { baseName: nameWithoutExt, tags: [] };
 }

@@ -169,4 +169,55 @@ describe("MusicPlayerStore", () => {
 		const audio = musicPlayerStore.getAudio() as unknown as MockAudio;
 		expect(audio.play).toHaveBeenCalled();
 	});
+
+	it("连续报错达到歌单长度后熔断停止自动切歌", () => {
+		vi.useFakeTimers();
+		try {
+			const audio = musicPlayerStore.getAudio() as unknown as MockAudio;
+
+			// 第 1 次错误 -> 切到第 2 首
+			audio.dispatch("error");
+			vi.advanceTimersByTime(1000);
+			expect(musicPlayerStore.getState().currentIndex).toBe(1);
+
+			// 第 2 次错误 -> 切到第 3 首
+			audio.dispatch("error");
+			vi.advanceTimersByTime(1000);
+			expect(musicPlayerStore.getState().currentIndex).toBe(2);
+
+			// 第 3 次错误 -> 计数达到歌单长度，熔断停止自动切歌
+			audio.dispatch("error");
+			expect(musicPlayerStore.getState().isPlaying).toBe(false);
+			expect(musicPlayerStore.getState().showError).toBe(true);
+
+			vi.advanceTimersByTime(5000);
+			expect(musicPlayerStore.getState().currentIndex).toBe(2);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("loadeddata 加载成功后连续错误计数归零", () => {
+		vi.useFakeTimers();
+		try {
+			const audio = musicPlayerStore.getAudio() as unknown as MockAudio;
+
+			// 连续两次错误（阈值 3 以内），切到第 3 首
+			audio.dispatch("error");
+			vi.advanceTimersByTime(1000);
+			audio.dispatch("error");
+			vi.advanceTimersByTime(1000);
+			expect(musicPlayerStore.getState().currentIndex).toBe(2);
+
+			// 加载成功，连续错误计数归零
+			audio.dispatch("loadeddata");
+
+			// 再报错一次不应熔断，仍按正常逻辑循环切回第 1 首
+			audio.dispatch("error");
+			vi.advanceTimersByTime(1000);
+			expect(musicPlayerStore.getState().currentIndex).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

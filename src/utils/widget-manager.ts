@@ -16,11 +16,13 @@ export const WIDGET_COMPONENT_MAP = {
 	toc: "../components/widgets/toc/TOC.astro",
 	"card-toc": "../components/widgets/card-toc/CardTOC.astro",
 	"music-player": "../components/widgets/music-player/MusicPlayer.svelte",
+	"music-sidebar":
+		"../components/widgets/music-sidebar/MusicSidebarWidget.astro",
 	pio: "../components/features/pio/Pio.svelte",
 	"site-stats": "../components/widgets/site-stats/SiteStats.astro",
 	calendar: "../components/widgets/calendar/Calendar.astro",
 	custom: null,
-} as const;
+} as const satisfies Record<WidgetComponentType, string | null>;
 
 /**
  * 组件管理器类

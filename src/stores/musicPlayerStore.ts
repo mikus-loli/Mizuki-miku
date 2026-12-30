@@ -85,6 +85,7 @@ class MusicPlayerStore {
 	private errorHideTimer: ReturnType<typeof setTimeout> | null = null;
 	private fetchController: AbortController | null = null;
 	private fetchGeneration = 0;
+	private consecutiveErrorCount = 0;
 
 	constructor() {
 		this.state = this.createInitialState();
@@ -223,24 +224,34 @@ class MusicPlayerStore {
 
 	private handleAudioError(): void {
 		this.state.isLoading = false;
-		this.showError(i18n(Key.musicPlayerErrorSong));
+		this.consecutiveErrorCount += 1;
 
 		if (this.skipErrorTimer) {
 			clearTimeout(this.skipErrorTimer);
 			this.skipErrorTimer = null;
 		}
+
 		if (this.state.playlist.length > 1) {
+			if (this.consecutiveErrorCount >= this.state.playlist.length) {
+				// 连续报错达到歌单长度，熔断停止自动切歌，避免无限循环
+				this.state.isPlaying = false;
+				this.showError(i18n(Key.musicPlayerErrorEmpty));
+				this.broadcastState();
+				return;
+			}
+			this.showError(i18n(Key.musicPlayerErrorSong));
 			this.skipErrorTimer = setTimeout(() => {
 				this.skipErrorTimer = null;
-				this.next(true);
+				this.advanceToNext(true, false);
 			}, SKIP_ERROR_DELAY);
-		} else if (this.state.playlist.length <= 1) {
+		} else {
 			this.showError(i18n(Key.musicPlayerErrorEmpty));
 		}
 		this.broadcastState();
 	}
 
 	private handleAudioLoaded(): void {
+		this.consecutiveErrorCount = 0;
 		this.state.isLoading = false;
 		if (this.audio?.duration && this.audio.duration > 1) {
 			this.state.duration = Math.floor(this.audio.duration);
@@ -366,6 +377,7 @@ class MusicPlayerStore {
 			this.state.playlist = list.map((song) =>
 				this.convertMetingSong(song),
 			);
+			this.consecutiveErrorCount = 0;
 			this.state.isLoading = false;
 
 			if (this.state.playlist.length > 0) {
@@ -419,6 +431,7 @@ class MusicPlayerStore {
 
 	private loadLocalPlaylist(): void {
 		this.state.playlist = [...LOCAL_PLAYLIST];
+		this.consecutiveErrorCount = 0;
 		if (this.state.playlist.length === 0) {
 			this.showError("本地播放列表为空");
 		} else {
@@ -500,8 +513,15 @@ class MusicPlayerStore {
 	}
 
 	next(autoPlay = true): void {
+		this.advanceToNext(autoPlay, true);
+	}
+
+	private advanceToNext(autoPlay: boolean, resetErrorCount: boolean): void {
 		if (this.state.playlist.length <= 1) {
 			return;
+		}
+		if (resetErrorCount) {
+			this.consecutiveErrorCount = 0;
 		}
 
 		let newIndex: number;
@@ -529,6 +549,7 @@ class MusicPlayerStore {
 		if (this.state.playlist.length <= 1) {
 			return;
 		}
+		this.consecutiveErrorCount = 0;
 		const newIndex =
 			this.state.currentIndex > 0
 				? this.state.currentIndex - 1
@@ -541,6 +562,7 @@ class MusicPlayerStore {
 		if (index < 0 || index >= this.state.playlist.length) {
 			return;
 		}
+		this.consecutiveErrorCount = 0;
 		this.state.currentIndex = index;
 		this.loadSong(this.state.playlist[index], true);
 	}
@@ -687,6 +709,7 @@ class MusicPlayerStore {
 			this.audio = null;
 		}
 		// 重置状态，确保重新 initialize 时是干净状态
+		this.consecutiveErrorCount = 0;
 		this.state = this.createInitialState();
 		this.isInitialized = false;
 	}
