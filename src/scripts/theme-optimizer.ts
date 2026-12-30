@@ -11,6 +11,8 @@
  * - 使用 content-visibility 隐藏屏幕外元素
  */
 
+import { onSwupReady } from "../utils/swup-ready";
+
 interface HiddenElementInfo {
 	element: HTMLElement;
 	originalVisibility: string;
@@ -25,8 +27,8 @@ class ThemeOptimizer {
 	hideCodeBlocksDuringTransition: boolean;
 	classObserver: MutationObserver | null;
 	swupHooksRegistered: boolean;
-	swupRetryInterval: ReturnType<typeof setInterval> | null;
-	swupRetryTimeout: ReturnType<typeof setTimeout> | null;
+	swupReadyCancel: (() => void) | null;
+	swupHooksCleanup: (() => void) | null;
 	pendingTimers: Set<ReturnType<typeof setTimeout>>;
 
 	// 性能优化相关
@@ -44,8 +46,8 @@ class ThemeOptimizer {
 		this.hideCodeBlocksDuringTransition = true; // 默认值为true
 		this.classObserver = null;
 		this.swupHooksRegistered = false;
-		this.swupRetryInterval = null;
-		this.swupRetryTimeout = null;
+		this.swupReadyCancel = null;
+		this.swupHooksCleanup = null;
 		this.pendingTimers = new Set();
 
 		// 性能优化相关
@@ -109,71 +111,48 @@ class ThemeOptimizer {
 		this.pendingTimers.forEach((timer) => clearTimeout(timer));
 		this.pendingTimers.clear();
 
-		if (this.swupRetryInterval) {
-			clearInterval(this.swupRetryInterval);
-			this.swupRetryInterval = null;
-		}
-		if (this.swupRetryTimeout) {
-			clearTimeout(this.swupRetryTimeout);
-			this.swupRetryTimeout = null;
+		if (this.swupReadyCancel) {
+			this.swupReadyCancel();
+			this.swupReadyCancel = null;
 		}
 	}
 
 	setupSwupHooks(): void {
-		if (
-			this.swupHooksRegistered ||
-			this.swupRetryInterval ||
-			this.swupRetryTimeout
-		) {
+		if (this.swupHooksRegistered || this.swupReadyCancel) {
 			return;
 		}
 
-		// 设置 Swup 钩子的函数
-		const setupHooks = (): boolean => {
-			if (window.swup) {
-				// 监听 page:view 事件
-				window.swup.hooks.on("page:view", () => {
+		this.swupReadyCancel = onSwupReady(
+			(swup) => {
+				const onPageView = () => {
 					// 确保主题切换样式正确应用
 					this.scheduleTimer(() => {
 						this.forceApplyThemeTransitionStyles();
 					}, 100);
-				});
+				};
 
-				// 监听 content:replace 事件（更早触发）
-				window.swup.hooks.on("content:replace", () => {
+				const onContentReplace = () => {
 					// 内容替换时也重新应用代码块过渡行为
 					this.scheduleTimer(() => {
 						this.forceApplyThemeTransitionStyles();
 					}, 50);
-				});
+				};
+
+				// 监听 page:view 事件
+				swup.hooks.on("page:view", onPageView);
+				// 监听 content:replace 事件（更早触发）
+				swup.hooks.on("content:replace", onContentReplace);
 
 				this.swupHooksRegistered = true;
-				return true;
-			}
-			return false;
-		};
-
-		// 尝试立即设置 Swup 钩子
-		if (!setupHooks()) {
-			// Swup 尚未初始化时用短轮询等待（@swup/astro 不派发 swup:enable）
-			this.swupRetryInterval = setInterval(() => {
-				if (setupHooks()) {
-					if (this.swupRetryInterval) {
-						clearInterval(this.swupRetryInterval);
-						this.swupRetryInterval = null;
-					}
-				}
-			}, 100);
-
-			// 最多重试 20 次（2 秒）
-			this.swupRetryTimeout = setTimeout(() => {
-				if (this.swupRetryInterval) {
-					clearInterval(this.swupRetryInterval);
-					this.swupRetryInterval = null;
-				}
-				this.swupRetryTimeout = null;
-			}, 2000);
-		}
+				this.swupHooksCleanup = () => {
+					swup.hooks.off("page:view", onPageView);
+					swup.hooks.off("content:replace", onContentReplace);
+					this.swupHooksRegistered = false;
+					this.swupHooksCleanup = null;
+				};
+			},
+			{ intervalMs: 100, timeoutMs: 2000 },
+		);
 	}
 
 	forceApplyThemeTransitionStyles(): void {
@@ -422,6 +401,7 @@ class ThemeOptimizer {
 			this.classObserver = null;
 		}
 		this.clearPendingTimers();
+		this.swupHooksCleanup?.();
 		this.isOptimizing = false;
 		this.useViewTransition = false;
 		this.restoreTemporaryState();

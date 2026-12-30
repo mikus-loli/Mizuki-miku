@@ -12,6 +12,7 @@
 		__pioScriptsLoaded?: boolean;
 	}
 
+import { onSwupReady } from "@utils/swup-ready";
 import { onDestroy, onMount } from "svelte";
 
 	import { pioConfig } from "@/config";
@@ -370,43 +371,19 @@ import { onDestroy, onMount } from "svelte";
 			}
 		};
 
-		let registered = false;
-		const setup = () => {
-			if (registered) {return true;}
-			const swup = window.swup;
-			if (!swup?.hooks) {return false;}
-			swup.hooks.on("visit:start", hideDialog);
-			swup.hooks.on("animation:out:start", hideDialog);
-			registered = true;
-			swupCleanupFns.push(() => {
-				if (window.swup?.hooks) {
-					window.swup.hooks.off("visit:start", hideDialog);
-					window.swup.hooks.off(
-						"animation:out:start",
-						hideDialog,
-					);
-				}
-			});
-			return true;
-		};
-
-		if (setup()) {
-			return;
-		}
-
-		// @swup/astro 不派发 swup:enable；用短轮询兜底。
-		let attempts = 0;
-		const retryTimer = setInterval(() => {
-			if (setup() || ++attempts >= 50) {
-				clearInterval(retryTimer);
-				if (attempts >= 50) {
-					console.warn("[Pio] Swup hooks not registered after timeout");
-				}
-			}
-		}, 100);
-		swupCleanupFns.push(() => {
-			clearInterval(retryTimer);
-		});
+		swupCleanupFns.push(
+			onSwupReady(
+				(swup) => {
+					swup.hooks.on("visit:start", hideDialog);
+					swup.hooks.on("animation:out:start", hideDialog);
+					swupCleanupFns.push(() => {
+						swup.hooks.off("visit:start", hideDialog);
+						swup.hooks.off("animation:out:start", hideDialog);
+					});
+				},
+				{ intervalMs: 100, timeoutMs: 5000 },
+			),
+		);
 	}
 </script>
 

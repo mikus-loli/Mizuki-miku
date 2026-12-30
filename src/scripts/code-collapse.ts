@@ -1,3 +1,5 @@
+import { onSwupReady } from "../utils/swup-ready";
+
 class CodeBlockCollapser {
 	processedBlocks: WeakSet<Element>;
 	observer: MutationObserver | null;
@@ -11,8 +13,8 @@ class CodeBlockCollapser {
 	restoreTimer: ReturnType<typeof setTimeout> | null;
 	restoreRafId: number | null;
 	swupTimers: Set<ReturnType<typeof setTimeout>>;
-	swupRetryInterval: ReturnType<typeof setInterval> | null;
-	swupRetryTimeout: ReturnType<typeof setTimeout> | null;
+	swupReadyCancel: (() => void) | null;
+	swupHooksCleanup: (() => void) | null;
 
 	constructor() {
 		this.processedBlocks = new WeakSet();
@@ -25,8 +27,8 @@ class CodeBlockCollapser {
 		this.restoreTimer = null;
 		this.restoreRafId = null;
 		this.swupTimers = new Set();
-		this.swupRetryInterval = null;
-		this.swupRetryTimeout = null;
+		this.swupReadyCancel = null;
+		this.swupHooksCleanup = null;
 		this.init();
 	}
 
@@ -74,14 +76,12 @@ class CodeBlockCollapser {
 		this.swupTimers.forEach((timer) => clearTimeout(timer));
 		this.swupTimers.clear();
 
-		if (this.swupRetryInterval) {
-			clearInterval(this.swupRetryInterval);
-			this.swupRetryInterval = null;
+		if (this.swupReadyCancel) {
+			this.swupReadyCancel();
+			this.swupReadyCancel = null;
 		}
-		if (this.swupRetryTimeout) {
-			clearTimeout(this.swupRetryTimeout);
-			this.swupRetryTimeout = null;
-		}
+		this.swupHooksCleanup?.();
+		this.swupHooksCleanup = null;
 	}
 
 	setupThemeChangeListener(): void {
@@ -404,65 +404,56 @@ const codeBlockCollapser = new CodeBlockCollapser();
 window.CodeBlockCollapser = CodeBlockCollapser;
 window.codeBlockCollapser = codeBlockCollapser;
 
-// 设置 Swup 钩子的函数
-function setupSwupHooks(): boolean {
-	if (window.swup) {
-		codeBlockCollapser.log("Setting up Swup hooks");
-
-		// 监听 page:view 事件
-		window.swup.hooks.on("page:view", () => {
-			codeBlockCollapser.log(
-				"Swup page:view event - reinitializing code blocks",
-			);
-			// 页面切换后重置 processedBlocks，确保新页面的代码块被处理
-			codeBlockCollapser.processedBlocks = new WeakSet();
-			codeBlockCollapser.scheduleSwupTimer(() => {
-				codeBlockCollapser.setupCodeBlocks();
-			}, 100);
-		});
-
-		// 监听 content:replace 事件（更早触发）
-		window.swup.hooks.on("content:replace", () => {
-			codeBlockCollapser.log(
-				"Swup content:replace event - preparing for reinitialization",
-			);
-			// Swup 会 replaceWith 替换 <main>，立即把 observer 迁移到新容器
-			codeBlockCollapser.observePageChanges();
-			// 内容替换时也重置，确保不会因为缓存而跳过处理
-			codeBlockCollapser.processedBlocks = new WeakSet();
-			codeBlockCollapser.scheduleSwupTimer(() => {
-				codeBlockCollapser.setupCodeBlocks();
-			}, 50);
-		});
-
-		return true;
+// 设置 Swup 钩子（等待 window.swup 就绪后注册一次）
+function setupSwupHooks(): void {
+	if (
+		codeBlockCollapser.isDestroyed ||
+		codeBlockCollapser.swupHooksCleanup
+	) {
+		return;
 	}
-	return false;
+
+	codeBlockCollapser.log("Setting up Swup hooks");
+	codeBlockCollapser.swupReadyCancel = onSwupReady(
+		(swup) => {
+			const onPageView = () => {
+				codeBlockCollapser.log(
+					"Swup page:view event - reinitializing code blocks",
+				);
+				// 页面切换后重置 processedBlocks，确保新页面的代码块被处理
+				codeBlockCollapser.processedBlocks = new WeakSet();
+				codeBlockCollapser.scheduleSwupTimer(() => {
+					codeBlockCollapser.setupCodeBlocks();
+				}, 100);
+			};
+
+			const onContentReplace = () => {
+				codeBlockCollapser.log(
+					"Swup content:replace event - preparing for reinitialization",
+				);
+				// Swup 会 replaceWith 替换 <main>，立即把 observer 迁移到新容器
+				codeBlockCollapser.observePageChanges();
+				// 内容替换时也重置，确保不会因为缓存而跳过处理
+				codeBlockCollapser.processedBlocks = new WeakSet();
+				codeBlockCollapser.scheduleSwupTimer(() => {
+					codeBlockCollapser.setupCodeBlocks();
+				}, 50);
+			};
+
+			// 监听 page:view 事件
+			swup.hooks.on("page:view", onPageView);
+			// 监听 content:replace 事件（更早触发）
+			swup.hooks.on("content:replace", onContentReplace);
+
+			codeBlockCollapser.swupHooksCleanup = () => {
+				swup.hooks.off("page:view", onPageView);
+				swup.hooks.off("content:replace", onContentReplace);
+			};
+		},
+		{ intervalMs: 100, timeoutMs: 2000 },
+	);
 }
 
-// 尝试立即设置 Swup 钩子
-if (!setupSwupHooks()) {
-	// Swup 尚未初始化时用短轮询等待（@swup/astro 不派发 swup:enable）
-	codeBlockCollapser.log("Swup not ready, waiting for initialization");
-
-	codeBlockCollapser.swupRetryInterval = setInterval(() => {
-		if (setupSwupHooks()) {
-			codeBlockCollapser.log("Swup hooks set up successfully via retry");
-			if (codeBlockCollapser.swupRetryInterval) {
-				clearInterval(codeBlockCollapser.swupRetryInterval);
-				codeBlockCollapser.swupRetryInterval = null;
-			}
-		}
-	}, 100);
-
-	// 最多重试 20 次（2 秒）
-	codeBlockCollapser.swupRetryTimeout = setTimeout(() => {
-		if (codeBlockCollapser.swupRetryInterval) {
-			clearInterval(codeBlockCollapser.swupRetryInterval);
-			codeBlockCollapser.swupRetryInterval = null;
-		}
-		codeBlockCollapser.swupRetryTimeout = null;
-	}, 2000);
-}
+setupSwupHooks();
 
 export { CodeBlockCollapser };

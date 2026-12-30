@@ -2,6 +2,7 @@
 	import { DARK_MODE, DEFAULT_THEME, LIGHT_MODE } from "@constants/constants";
 	import Icon from "@iconify/svelte";
 	import { getStoredTheme, setTheme } from "@utils/setting-utils";
+	import { onSwupReady } from "@utils/swup-ready";
 	import { onDestroy,onMount } from "svelte";
 
 	import type { LIGHT_DARK_MODE } from "@/types/config.ts";
@@ -24,39 +25,17 @@
 			});
 		};
 
-		const swup = window.swup;
-		if (swup?.hooks) {
-			swup.hooks.on("content:replace", handleContentReplace);
-			cleanupFns.push(() => {
-				if (window.swup?.hooks) {
-					window.swup.hooks.off("content:replace", handleContentReplace);
-				}
-			});
-			} else {
-				const onSwupEnable = () => {
-					const swup = window.swup;
-					if (swup?.hooks) {
-						swup.hooks.on("content:replace", handleContentReplace);
-						cleanupFns.push(() => {
-							if (window.swup?.hooks) {
-								window.swup.hooks.off("content:replace", handleContentReplace);
-							}
-						});
-						return true;
-					}
-					return false;
-				};
-				// @swup/astro 不派发 swup:enable；短轮询等待 window.swup，保留事件兼容。
-				let attempts = 0;
-				const retryTimer = setInterval(() => {
-					if (onSwupEnable() || ++attempts >= 50) {
-						clearInterval(retryTimer);
-					}
-				}, 100);
-				cleanupFns.push(() => {
-					clearInterval(retryTimer);
-				});
-			}
+		cleanupFns.push(
+			onSwupReady(
+				(swup) => {
+					swup.hooks.on("content:replace", handleContentReplace);
+					cleanupFns.push(() => {
+						swup.hooks.off("content:replace", handleContentReplace);
+					});
+				},
+				{ intervalMs: 100, timeoutMs: 5000 },
+			),
+		);
 
 		const onDOMContentLoaded = () => {
 			requestAnimationFrame(() => {
