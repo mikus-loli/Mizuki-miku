@@ -361,3 +361,10 @@ if (siteConfig.font) {
 <script>
 	import "../scripts/theme-optimizer";
 </script>
+
+<!-- Mermaid 图表客户端渲染：单一模块按需加载，替代逐图内联脚本 -->
+<script>
+	import { initMermaidSystem } from "../scripts/mermaid-renderer";
+
+	initMermaidSystem();
+</script>
