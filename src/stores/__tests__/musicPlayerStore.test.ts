@@ -163,7 +163,6 @@ describe("MusicPlayerStore", () => {
 	});
 
 	it("toggle 在无 URL 时忽略", () => {
-		const state = musicPlayerStore.getState();
 		// 第一首歌有 url，直接 toggle 应触发 play
 		musicPlayerStore.toggle();
 		const audio = musicPlayerStore.getAudio() as unknown as MockAudio;

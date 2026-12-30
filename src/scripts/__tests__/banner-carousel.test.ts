@@ -25,7 +25,7 @@ function buildFrames(useContentClone: boolean) {
 
 	const sourceFrames = [initialSlot].concat(Array.from(templates));
 	initialSlot.parentNode!.removeChild(initialSlot);
-	templates.forEach((t) => t.parentNode!.removeChild(t));
+	templates.forEach((t: Element) => t.parentNode!.removeChild(t));
 
 	const frameElements: Element[] = [];
 	for (const src of sourceFrames) {

@@ -18,7 +18,7 @@ export function initFloatingControls(): void {
 		"back-to-top-btn",
 	];
 
-	function isButtonVisible(id) {
+	function isButtonVisible(id: string): boolean {
 		const element = document.getElementById(id);
 		return Boolean(element && !element.classList.contains("hide"));
 	}
@@ -81,7 +81,7 @@ export function initFloatingControls(): void {
 		}
 	}
 
-	function observeFloatingControlButton(id) {
+	function observeFloatingControlButton(id: string): void {
 		const target = document.getElementById(id);
 		if (!target) {
 			return;
@@ -166,8 +166,9 @@ export function initFloatingControls(): void {
 		}
 	}
 
-	function handleMusicPanelState(event) {
-		const expanded = Boolean(event?.detail?.isExpanded);
+	function handleMusicPanelState(event: Event): void {
+		const customEvent = event as CustomEvent<{ isExpanded?: boolean }>;
+		const expanded = Boolean(customEvent.detail?.isExpanded);
 		if (expanded === isMusicPanelExpanded) {
 			return;
 		}

@@ -12,7 +12,6 @@
 		getLines,
 		loadImage,
 		parseDate,
-		type PosterConfig,
 		type SizeConfig,
 	} from "./utils/poster-renderer";
 
@@ -35,7 +34,6 @@
 	// State
 	let showModal = false;
 	let posterImage: string | null = null;
-	let generating = false;
 	let themeColor = "#558e88";
 
 	function isDarkMode(): boolean {
@@ -90,7 +88,6 @@
 			return;
 		}
 
-		generating = true;
 		const colors = getPosterColors();
 
 		try {
@@ -119,7 +116,7 @@
 				padding: PADDING,
 				contentWidth: CONTENT_WIDTH,
 			};
-			const { coverHeight, titleHeight, descHeight, canvasHeight } =
+			const { coverHeight, descHeight, canvasHeight } =
 				calculateDimensions(
 					!!coverImage,
 					title,
@@ -336,8 +333,6 @@
 			posterImage = canvas.toDataURL("image/png");
 		} catch (error) {
 			console.error("Failed to generate poster:", error);
-		} finally {
-			generating = false;
 		}
 	}
 

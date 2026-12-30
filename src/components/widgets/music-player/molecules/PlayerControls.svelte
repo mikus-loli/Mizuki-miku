@@ -23,7 +23,6 @@
 		isLoading,
 		isShuffled,
 		isRepeating,
-		canSkip,
 		onPlayClick,
 		onPrevClick,
 		onNextClick,

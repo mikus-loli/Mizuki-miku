@@ -29,7 +29,6 @@ const config = {
 		const RETRY_DELAY = 1000;
 
 		let twikooScriptLoaded = false;
-		let twikooInitialized = false;
 
 		// 跨 Swup 换页共享的桥：脚本每次换页都会重新执行，
 		// 监听与 observer 必须只保留一份，回调始终指向最新闭包。
@@ -140,11 +139,9 @@ const config = {
 				}
 
 				commentEl.innerHTML = "";
-				twikooInitialized = false;
 
 				const dynamicConfig = createTwikooConfig();
 				await twikoo.init(dynamicConfig);
-				twikooInitialized = true;
 			} catch (error) {
 				console.error("[Twikoo] 初始化失败:", error);
 				showError("评论系统初始化失败，请稍后重试");
@@ -188,7 +185,6 @@ const config = {
 		bridge.setupLazyLoad = setupLazyLoad;
 		bridge.cleanup = cleanup;
 		bridge.onPageReplace = () => {
-			twikooInitialized = false;
 			const commentEl = document.getElementById("tcomment");
 			if (commentEl) {
 				commentEl.innerHTML = `

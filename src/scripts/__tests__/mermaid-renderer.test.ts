@@ -1,3 +1,4 @@
+import type { Element, Properties, Root } from "hast";
 import { visit } from "unist-util-visit";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,11 +12,11 @@ import {
 	resetMermaidForTests,
 } from "../mermaid-renderer";
 
-function getClassList(node: any): string[] {
-	const className =
-		node.properties?.className ?? node.properties?.class;
+function getClassList(node: Element): string[] {
+	const properties: Properties = node.properties ?? {};
+	const className = properties.className ?? properties.class;
 	if (Array.isArray(className)) {
-		return className;
+		return className.map(String);
 	}
 	if (typeof className === "string") {
 		return className.split(/\s+/).filter(Boolean);
@@ -23,14 +24,14 @@ function getClassList(node: any): string[] {
 	return [];
 }
 
-function getMermaidCode(node: any): string | undefined {
-	return (
+function getMermaidCode(node: Element): string | undefined {
+	const code =
 		node.properties?.["data-mermaid-code"] ??
-		node.properties?.dataMermaidCode
-	);
+		node.properties?.dataMermaidCode;
+	return typeof code === "string" ? code : undefined;
 }
 
-function createMermaidContainer(code: string) {
+function createMermaidContainer(code: string): Element {
 	return {
 		type: "element",
 		tagName: "div",
@@ -71,7 +72,7 @@ afterEach(() => {
 
 describe("rehypeMermaid", () => {
 	it("不再内联 script，并保留 3 个 .mermaid[data-mermaid-code]", () => {
-		const tree = {
+		const tree: Root = {
 			type: "root",
 			children: [
 				createMermaidContainer("graph TD; A-->B"),
@@ -83,10 +84,10 @@ describe("rehypeMermaid", () => {
 		rehypeMermaid()(tree);
 
 		let scriptCount = 0;
-		const diagramNodes: any[] = [];
-		const containerNodes: any[] = [];
+		const diagramNodes: Element[] = [];
+		const containerNodes: Element[] = [];
 
-		visit(tree as any, "element", (node: any) => {
+		visit(tree, "element", (node) => {
 			if (node.tagName === "script") {
 				scriptCount++;
 			}
@@ -116,7 +117,7 @@ describe("rehypeMermaid", () => {
 
 		for (const container of containerNodes) {
 			expect(container.children).toHaveLength(1);
-			expect(getClassList(container.children[0])).toContain(
+			expect(getClassList(container.children[0] as Element)).toContain(
 				"mermaid-wrapper",
 			);
 		}

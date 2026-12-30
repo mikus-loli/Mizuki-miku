@@ -17,7 +17,6 @@
 		currentIndex,
 		isPlaying,
 		show,
-		onClose,
 		onPlaySong,
 	}: Props = $props();
 </script>

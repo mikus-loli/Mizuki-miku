@@ -11,9 +11,9 @@ interface LayoutChangeEvent extends CustomEvent {
 
 /**
  * 初始化页面布局
- * @param pageType - 页面类型（projects, skills等）
+ * @param _pageType - 页面类型（projects, skills等）
  */
-function initPageLayout(pageType: string): void {
+function initPageLayout(_pageType: string): void {
 	// 获取布局配置
 	const defaultPostListLayout: string =
 		localStorage.getItem("postListLayout") || "list";
@@ -113,15 +113,6 @@ if (document.readyState === "loading") {
 	document.addEventListener("DOMContentLoaded", initialize);
 } else {
 	initialize();
-}
-
-// 导出函数供其他脚本使用
-if (typeof module !== "undefined" && module.exports) {
-	module.exports = {
-		initPageLayout,
-		hideRightSidebar,
-		showRightSidebar,
-	};
 }
 
 // 同时也挂载到 window 对象，以便在浏览器环境中直接调用

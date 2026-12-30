@@ -4,7 +4,6 @@
 	import type { MusicPlayerState } from "@/stores/musicPlayerStore";
 	import { musicPlayerStore } from "@/stores/musicPlayerStore";
 
-	import type { Song } from "../music-player/types";
 	import SidebarControls from "./components/SidebarControls.svelte";
 	import SidebarCover from "./components/SidebarCover.svelte";
 	import SidebarPlaylist from "./components/SidebarPlaylist.svelte";

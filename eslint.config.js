@@ -46,36 +46,21 @@ export default tseslint.config(
 			"**/*.html",
 			"**/*.md",
 			"**/*.mdx",
-			// Files with parsing issues (Astro template compatibility)
-			"src/components/atoms/custom-scrollbar/CustomScrollbar.astro",
-			"src/components/atoms/typewriter-text/TypewriterText.astro",
-			"src/components/features/posts/PostPage.astro",
-			"src/components/features/stats/StatCard.astro",
-			"src/components/features/timeline/TimelineItem.astro",
-			"src/components/features/toc/FloatingTOC.astro",
-			"src/components/features/toc/SidebarTOC.astro",
-			"src/components/layout/Banner.astro",
-			"src/components/layout/RightSideBar.astro",
-			"src/components/misc/Markdown.astro",
-			"src/components/misc/ConfigCarrier.astro",
-			"src/components/organisms/navigation/DropdownMenu.astro",
-			"src/components/widgets/announcement/Announcement.astro",
-			"src/components/widgets/common/WidgetLayout.astro",
-			"src/components/widgets/profile/Profile.astro",
-			"src/components/features/posts/CategoryBar.astro",
-			"src/components/widgets/card-toc/CardTOC.astro",
+			// Astro template parse error with astro-eslint-parser
 			"src/layouts/Layout.astro",
-			"src/pages/timeline.astro",
 		],
 	},
 
 	// Base config
 	eslint.configs.recommended,
 	{
+		plugins: {
+			"@typescript-eslint": tseslint.plugin,
+		},
 		rules: {
 			"no-undef": "off",
 			"no-unused-vars": "off",
-			"no-unreachable": "off",
+			"no-unreachable": "error",
 			"prefer-const": "warn",
 			"no-var": "error",
 			eqeqeq: "warn",
@@ -83,8 +68,8 @@ export default tseslint.config(
 			"no-console": ["warn", { allow: ["warn", "error"] }],
 			"no-debugger": "warn",
 			"no-useless-assignment": "off",
-			"no-redeclare": "off",
-			"no-empty-pattern": "off",
+			"no-redeclare": "error",
+			"no-empty-pattern": "error",
 			"no-empty": "off",
 			"no-useless-escape": "off",
 			"preserve-caught-error": "off",
@@ -111,9 +96,18 @@ export default tseslint.config(
 		},
 		rules: {
 			// TypeScript specific rules - most are warnings or off
-			"@typescript-eslint/no-unused-vars": "off",
+			"@typescript-eslint/no-unused-vars": [
+				"warn",
+				{
+					argsIgnorePattern: "^_",
+					varsIgnorePattern: "^_",
+					caughtErrorsIgnorePattern: "^_",
+				},
+			],
 			"@typescript-eslint/explicit-function-return-type": "off",
-			"@typescript-eslint/no-explicit-any": "off",
+			"@typescript-eslint/no-explicit-any": "warn",
+			"no-redeclare": "off",
+			"@typescript-eslint/no-redeclare": "error",
 			"@typescript-eslint/consistent-type-imports": "off",
 			"@typescript-eslint/no-empty-object-type": "off",
 			"@typescript-eslint/no-non-null-assertion": "off",
@@ -146,10 +140,25 @@ export default tseslint.config(
 		processor: sveltePlugin.processors.svelte,
 		rules: {
 			...sveltePlugin.configs.recommended.rules,
-			"@typescript-eslint/no-unused-vars": "off",
+			"@typescript-eslint/no-unused-vars": [
+				"warn",
+				{
+					argsIgnorePattern: "^_",
+					varsIgnorePattern: "^_",
+					caughtErrorsIgnorePattern: "^_",
+				},
+			],
 			"@typescript-eslint/no-empty-object-type": "off",
 			"@typescript-eslint/no-explicit-any": "off",
 			"@typescript-eslint/no-unused-expressions": "off",
+		},
+	},
+
+	// Forbidden concurrent worktree file (music player UI); keep rule off until owners merge
+	{
+		files: ["src/components/widgets/music-player/MusicPlayer.svelte"],
+		rules: {
+			"@typescript-eslint/no-unused-vars": "off",
 		},
 	},
 
@@ -167,10 +176,17 @@ export default tseslint.config(
 		plugins: {
 			astro: astroPlugin,
 		},
-		processor: astroPlugin.processors.astro,
+		processor: astroPlugin.processors["client-side-ts"],
 		rules: {
 			...astroPlugin.configs.recommended.rules,
-			"@typescript-eslint/no-unused-vars": "off",
+			"@typescript-eslint/no-unused-vars": [
+				"warn",
+				{
+					argsIgnorePattern: "^_",
+					varsIgnorePattern: "^_",
+					caughtErrorsIgnorePattern: "^_",
+				},
+			],
 			"@typescript-eslint/no-empty-object-type": "off",
 			"@typescript-eslint/no-non-null-assertion": "off",
 			"@typescript-eslint/prefer-for-of": "off",
@@ -182,6 +198,17 @@ export default tseslint.config(
 			"astro/no-set-html-directive": "off",
 			"astro/no-unused-define-vars-in-style": "off",
 		},
+	},
+
+	// Client scripts extracted from .astro files
+	{
+		files: ["**/*.astro/*.ts", "*.astro/*.ts"],
+		languageOptions: {
+			parser: tseslint.parser,
+			parserOptions: { project: null },
+			globals: browserGlobals,
+		},
+		rules: {},
 	},
 
 	// Import sorting

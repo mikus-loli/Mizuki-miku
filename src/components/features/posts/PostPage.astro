@@ -117,9 +117,10 @@ const initialLayoutClass = defaultLayout === "grid" ? "grid-mode" : "list-mode";
 		}, 500);
 	}
 
-	window.addEventListener("layoutChange", (event: any) => {
-		if (event.detail?.layout) {
-			updatePostListLayout(event.detail.layout);
+	window.addEventListener("layoutChange", (event: Event) => {
+		const detail = (event as CustomEvent<{ layout?: string }>).detail;
+		if (detail?.layout) {
+			updatePostListLayout(detail.layout);
 		}
 	});
 

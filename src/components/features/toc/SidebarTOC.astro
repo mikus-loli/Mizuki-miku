@@ -19,22 +19,20 @@ const { class: className } = Astro.props;
 
 <script>
 	import {
-		escapeHTML,
-		extractHeadings,
-		generateTOCItems,
-		getTOCConfig,
-		scrollToHeading,
-	} from "./utils/toc-utils";
-
-	import {
-		calculateActiveHeadingRange,
-		isInRange,
-	} from "./hooks/useTocHighlight";
-
-	import {
-		throttle,
-		calculateActiveIndicatorPosition,
-	} from "./hooks/useTocScroll";
+	calculateActiveHeadingRange,
+	isInRange,
+} from "./hooks/useTocHighlight";
+import {
+	calculateActiveIndicatorPosition,
+	throttle,
+} from "./hooks/useTocScroll";
+import {
+	escapeHTML,
+	extractHeadings,
+	generateTOCItems,
+	getTOCConfig,
+	scrollToHeading,
+} from "./utils/toc-utils";
 
 	class TableOfContents extends HTMLElement {
 		tocEl: HTMLElement | null = null;
@@ -115,12 +113,12 @@ const { class: className } = Astro.props;
 
 		scrollToActiveHeading = throttle(() => {
 			const scrollContainer = this.scrollContainer || this.tocEl;
-			if (this.anchorNavTarget || !this.tocEl || !scrollContainer) return;
+			if (this.anchorNavTarget || !this.tocEl || !scrollContainer) {return;}
 
 			const activeEntries = this.tocEntries.filter((entry) =>
 				entry.classList.contains(this.visibleClass),
 			);
-			if (activeEntries.length === 0) return;
+			if (activeEntries.length === 0) {return;}
 
 			const topmost = activeEntries[0];
 			const bottommost = activeEntries[activeEntries.length - 1];
@@ -148,10 +146,10 @@ const { class: className } = Astro.props;
 		};
 
 		fallback = () => {
-			if (!this.sections.length) return;
+			if (!this.sections.length) {return;}
 
 			for (let i = 0; i < this.sections.length; i++) {
-				if (!this.sections[i]) continue;
+				if (!this.sections[i]) {continue;}
 				const rect = this.sections[i].getBoundingClientRect();
 				if (
 					isInRange(rect.top, 0, window.innerHeight) ||
@@ -223,7 +221,7 @@ const { class: className } = Astro.props;
 				this.querySelectorAll<HTMLAnchorElement>("a[href^='#']"),
 			);
 
-			if (this.tocEntries.length === 0) return;
+			if (this.tocEntries.length === 0) {return;}
 
 			this.sections = new Array(this.tocEntries.length);
 			this.headings = new Array(this.tocEntries.length);

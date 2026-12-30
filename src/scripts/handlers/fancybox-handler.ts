@@ -9,7 +9,10 @@ import {
 } from "../core/swup-config";
 
 // Fancybox 模块类型
-type FancyboxType = any;
+interface FancyboxType {
+	bind(selector: string, options?: object): void;
+	unbind(selector: string): void;
+}
 
 /**
  * Fancybox 处理器类
@@ -61,7 +64,7 @@ export class FancyboxHandler {
 	 */
 	private async loadFancybox(): Promise<void> {
 		const mod = await import("@fancyapps/ui");
-		this.Fancybox = mod.Fancybox;
+		this.Fancybox = mod.Fancybox as unknown as FancyboxType;
 		await import("@fancyapps/ui/dist/fancybox/fancybox.css");
 	}
 
@@ -105,12 +108,13 @@ export class FancyboxHandler {
 	 * 在页面切换前调用
 	 */
 	cleanup(): void {
-		if (!this.Fancybox) {
+		const fancybox = this.Fancybox;
+		if (!fancybox) {
 			return;
 		}
 
 		this.boundSelectors.forEach((selector) => {
-			this.Fancybox.unbind(selector);
+			fancybox.unbind(selector);
 		});
 		this.boundSelectors = [];
 	}
