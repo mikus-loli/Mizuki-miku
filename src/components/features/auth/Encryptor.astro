@@ -4,7 +4,7 @@ import "@/styles/expressive-code.css";
 import "@/styles/encrypted-content.css";
 import "@/styles/markdown-extend.styl";
 
-import CryptoJS from "crypto-js";
+import { encryptPostContent } from "@/utils/post-crypto";
 
 import PasswordProtection from "./PasswordProtection.astro";
 
@@ -17,11 +17,7 @@ const { password, hint = "" } = Astro.props;
 
 const htmlContent = await Astro.slots.render("default");
 
-const contentToEncrypt = "MIZUKI-VERIFY:" + htmlContent;
-const encryptedContent = CryptoJS.AES.encrypt(
-	contentToEncrypt,
-	String(password),
-).toString();
+const encryptedContent = encryptPostContent(htmlContent, String(password));
 ---
 
 <PasswordProtection encryptedContent={encryptedContent} hint={hint} />

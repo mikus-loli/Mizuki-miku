@@ -655,6 +655,17 @@ function setupEventListeners(): void {
 		{ signal },
 	);
 
+	// 加密文章解密后新增 .mermaid[data-mermaid-code]，按需重新渲染
+	document.addEventListener(
+		"password:decrypted",
+		() => {
+			if (hasMermaidDiagrams()) {
+				scheduleRender(50);
+			}
+		},
+		{ signal },
+	);
+
 	// Swup 页面切换后重新设置 Observer（幂等）
 	document.addEventListener(
 		"astro:after-swap",

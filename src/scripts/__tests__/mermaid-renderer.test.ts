@@ -370,6 +370,63 @@ describe("按需加载、解密兼容与生命周期", () => {
 		expect(diagram.querySelector(".mermaid-fullscreen-btn")).not.toBeNull();
 	});
 
+	it("解密后派发 password:decrypted 事件可按需加载并渲染 Mermaid 图表且监听不重复绑定", async () => {
+		vi.useFakeTimers();
+		const docAddSpy = vi.spyOn(document, "addEventListener");
+
+		initMermaidSystem();
+		initMermaidSystem();
+
+		const decryptedListeners = (
+			docAddSpy.mock.calls as unknown[][]
+		).filter((call) => call[0] === "password:decrypted");
+		expect(decryptedListeners).toHaveLength(1);
+
+		expect(
+			document.head.querySelectorAll(
+				'script[src="/cdn/mermaid/mermaid.min.js"]',
+			),
+		).toHaveLength(0);
+
+		const diagram = createMermaidDomElement("graph TD; Secret-->Unlocked");
+		document.body.appendChild(diagram);
+
+		const initializeMock = vi.fn();
+		const renderMock = vi.fn().mockResolvedValue({ svg: MOCK_SVG });
+		const donePromise = new Promise<CustomEvent>((resolve) => {
+			window.addEventListener(
+				"mermaid:render:done",
+				(ev) => resolve(ev as CustomEvent),
+				{ once: true },
+			);
+		});
+
+		document.dispatchEvent(
+			new CustomEvent("password:decrypted", {
+				detail: { container: diagram },
+			}),
+		);
+		await vi.advanceTimersByTimeAsync(60);
+
+		const scripts = document.head.querySelectorAll<HTMLScriptElement>(
+			'script[src="/cdn/mermaid/mermaid.min.js"]',
+		);
+		expect(scripts).toHaveLength(1);
+
+		(window as unknown as { mermaid?: unknown }).mermaid = {
+			initialize: initializeMock,
+			render: renderMock,
+		};
+		scripts[0].onload?.(new Event("load"));
+
+		await vi.advanceTimersByTimeAsync(200);
+		const doneEvent = await donePromise;
+
+		expect(doneEvent.detail).toEqual({ count: 1 });
+		expect(renderMock).toHaveBeenCalledTimes(1);
+		expect(diagram.querySelector("svg")).not.toBeNull();
+	});
+
 	it("并发调用去重不重复插入 script，加载失败移除脚本并允许后续重试", async () => {
 		vi.useFakeTimers();
 		vi.spyOn(console, "error").mockImplementation(() => {});

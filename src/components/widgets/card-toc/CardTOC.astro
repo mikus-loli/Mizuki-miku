@@ -54,6 +54,9 @@ const { class: className, style } = Astro.props;
 	import { TOCManager } from "@/utils/tocManager";
 
 	const cardTocManagers = new WeakMap();
+	const cardTocWindow = window as Window & {
+		__cardTocListenersBound?: boolean;
+	};
 
 	/**
 	 * 为单个 card-toc 实例初始化目录。
@@ -109,26 +112,32 @@ const { class: className, style } = Astro.props;
 		initAllCardTOCs();
 	}
 
-	document.addEventListener("astro:page-load", () => {
-		setTimeout(initAllCardTOCs, 100);
-	});
+	// Swup 换页会重新执行本站内脚本，document/window 级监听只注册一次。
+	if (!cardTocWindow.__cardTocListenersBound) {
+		cardTocWindow.__cardTocListenersBound = true;
 
-	document.addEventListener("astro:after-swap", () => {
-		setTimeout(initAllCardTOCs, 100);
-	});
-
-	window.addEventListener("popstate", () => {
-		setTimeout(initAllCardTOCs, 200);
-	});
-
-	window.addEventListener("hashchange", () => {
-		if (!window.tocInternalNavigation) {
+		document.addEventListener("astro:page-load", () => {
 			setTimeout(initAllCardTOCs, 100);
-		}
-		window.tocInternalNavigation = false;
-	});
+		});
 
-	document.addEventListener("password:decrypted", () => {
-		setTimeout(initAllCardTOCs, 200);
-	});
+		document.addEventListener("astro:after-swap", () => {
+			setTimeout(initAllCardTOCs, 100);
+		});
+
+		window.addEventListener("popstate", () => {
+			setTimeout(initAllCardTOCs, 200);
+		});
+
+		window.addEventListener("hashchange", () => {
+			if (!window.tocInternalNavigation) {
+				setTimeout(initAllCardTOCs, 100);
+			}
+			window.tocInternalNavigation = false;
+		});
+
+		// 加密文章解密渲染完成后重新扫描标题
+		document.addEventListener("password:decrypted", () => {
+			setTimeout(initAllCardTOCs, 200);
+		});
+	}
 </script>
