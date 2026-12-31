@@ -196,16 +196,7 @@ const umami = siteConfig.umami;
 			}}
 		></style>
 
-		<!-- Pio 看板娘样式 - 非渲染阻塞加载 -->
-		{
-			pioConfig.enable && (
-				<Fragment
-					set:html={`
-						<link rel="stylesheet" href="/pio/static/pio.css" media="print" onload="this.media='all'" />
-					`}
-				/>
-			)
-		}
+		<!-- Pio 看板娘样式由 Svelte 组件内部提供，无需额外样式表 -->
 
 		<link
 			rel="alternate"

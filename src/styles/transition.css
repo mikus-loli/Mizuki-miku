@@ -196,8 +196,6 @@ html.is-animating .transition-swup-fade {
 /* Pio 看板娘容器 - 页面切换时保持稳定 */
 .pio-container {
   position: fixed;
-  /* pio.js 拖拽时会写内联 bottom:auto，需强制固定底部定位 */
-  bottom: 0 !important;
   z-index: 52;
   transform: none;
   transition: none;

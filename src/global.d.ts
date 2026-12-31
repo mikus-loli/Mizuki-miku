@@ -87,7 +87,6 @@ declare global {
 		};
 		/** Iconify API 端点配置，供 iconify-icon 运行时读取。 */
 		IconifyProviders?: Record<string, { resources: string[] }>;
-		__pioInstance?: unknown;
 		__wallpaper_cleanup?: (() => void) | null;
 		loadIconify?: () => Promise<void>;
 		preloadIcons?: (icons: string[]) => void;

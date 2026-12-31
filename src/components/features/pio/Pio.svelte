@@ -1,376 +1,290 @@
 <script lang="ts">
-	/** Paul_Pio / pixi 扩展挂在 window 上的字段。 */
-	interface PioInstance {
-		modules?: { hideDialog?: () => void };
-	}
-
-	interface PioWindow extends Window {
-		Paul_Pio?: new (options: Record<string, unknown>) => PioInstance;
-		initPioPixi?: (options: Record<string, unknown>) => void;
-		__pioInstance?: PioInstance;
-		__pioInitialized?: boolean;
-		__pioScriptsLoaded?: boolean;
-	}
-
-import { onSwupReady } from "@utils/swup-ready";
-import { onDestroy, onMount } from "svelte";
+	import { onSwupReady } from "@utils/swup-ready";
+	import { onDestroy, onMount } from "svelte";
 
 	import { pioConfig } from "@/config";
 
+	import { Live2DEngine } from "./live2d-engine";
+	import {
+		readPioMinimized,
+		scheduleLive2DLoad,
+		writePioMinimized,
+	} from "./live2d-loader";
 	import type { PioProps } from "./types";
 
-	interface Props {
-		config?: Partial<PioProps["config"]>;
-	}
+	const DEFAULT_TOUCH_DIALOGS = [
+		"你在干什么？",
+		"再摸我就报警了！",
+		"HENTAI!",
+		"不可以这样欺负我啦！",
+	];
+	const EXPRESSION_DIALOGS = [" 变个脸给你看 ~", " 哼 ~", " 略略略 ~"];
+	const DIALOG_HIDE_DELAY = 3000;
+	const DRAG_THRESHOLD = 3;
+	const WELCOME_FALLBACK = "欢迎来到本站！";
 
-	// config 是 props，可能被父组件更新；用 $derived 保持响应式
-	// eslint-disable-next-line prefer-const -- $props() 解构需 let 保持响应式
-	let { config = {} }: Props = $props();
+	const { config = {} }: PioProps = $props();
 
-	const pioOptions = $derived({
-		mode: config?.mode ?? pioConfig.mode,
-		hidden: config?.hiddenOnMobile ?? pioConfig.hiddenOnMobile,
-		content: config?.dialog ?? pioConfig.dialog ?? {},
-		model: config?.models ??
-			pioConfig.models ?? ["/pio/models/pio/model.json"],
-	});
-
-	const isModel3 = $derived(pioOptions.model[0].includes("model3.json"));
-
-	const canvasWidth = pioConfig.width || 280;
-	const canvasHeight = pioConfig.height || 250;
-
-	// 分辨率阈值配置
-	const minResolution = pioConfig.minResolution ?? { width: 1280 };
-	const minWidth = minResolution.width ?? 1280;
-	const minHeight = minResolution.height;
-
-	// 延迟加载配置：确保页面完全渲染后再加载 PixiJS
-	// ⚠️ 不要用 requestIdleCallback(fn, { timeout: N })——它在浏览器空闲时会立即执行回调
-	//（timeout 只是最迟执行上限），页面 load 后主线程很快空闲，Live2D 会立刻进入
-	// Lighthouse 性能观测窗口（TBT 统计），pixi.js 2.7s 长任务 + 持续动画直接拖垮 TBT。
-	// 正确做法：固定 setTimeout 延迟做兜底（避开首屏观测窗口），
-	// 用户交互则快速响应（1s 内加载），保证真实用户体验。
-	// Lighthouse/Playwright 等自动化环境由 navigator.webdriver 检测直接跳过（见 scheduleLazyLoad），
-	// 因此这里的交互监听只服务真实用户，无需额外的最短等待限制。
-	const LAZY_LOAD_DELAY = 3000;
+	const mode = $derived(config?.mode ?? pioConfig.mode ?? "fixed");
+	const position = $derived(config?.position ?? pioConfig.position ?? "left");
+	const models = $derived(
+		config?.models ?? pioConfig.models ?? ["/pio/models/pio/model.json"],
+	);
+	const dialogConfig = $derived(config?.dialog ?? pioConfig.dialog ?? {});
+	const canvasWidth = $derived(config?.width ?? pioConfig.width ?? 280);
+	const canvasHeight = $derived(config?.height ?? pioConfig.height ?? 250);
+	const minResolution = $derived(
+		config?.minResolution ?? pioConfig.minResolution ?? { width: 1280 },
+	);
+	const minWidth = $derived(minResolution.width ?? 1280);
+	const minHeight = $derived(minResolution.height);
 
 	let pioContainer = $state<HTMLDivElement | null>(null);
 	let pioCanvas = $state<HTMLCanvasElement | null>(null);
+	let isViewportEligible = $state(false);
+	let isMinimized = $state(false);
 	let isLoaded = $state(false);
-	let isVisible = $state(false);
-	let shouldRender = $state(false);
-	let mediaQuery: MediaQueryList | null = null;
-	let initRetryCount = 0;
-	const MAX_INIT_RETRIES = 30;
-	let swupCleanupFns: (() => void)[] = [];
-	let lazyLoadTimeout: ReturnType<typeof setTimeout> | null = null;
-	let initRetryTimeout: ReturnType<typeof setTimeout> | null = null;
-	let cleanupInteractionListeners: (() => void) | null = null;
-	const scriptLoadPromises = new Map<string, Promise<void>>();
+	let isLoading = $state(false);
+	let hasExpressions = $state(false);
+	let dialogText = $state("");
+	let dialogVisible = $state(false);
+	let currentModelIndex = $state(0);
+	let isDragging = $state(false);
+	let dragLeft = $state<number | null>(null);
+	let dragTop = $state<number | null>(null);
 
-	// 检查分辨率是否满足显示条件
+	const containerStyle = $derived.by(() => {
+		const parts = [`width: ${canvasWidth}px`, `height: ${canvasHeight}px`];
+		if (mode === "draggable" && dragLeft !== null && dragTop !== null) {
+			parts.push(
+				`left: ${dragLeft}px`,
+				`top: ${dragTop}px`,
+				"bottom: auto",
+				"right: auto",
+			);
+		}
+		return parts.join("; ");
+	});
+
+	let engine: Live2DEngine | null = null;
+	let mediaQuery: MediaQueryList | null = null;
+	let dialogTimer: ReturnType<typeof setTimeout> | null = null;
+	let swupCleanupFns: (() => void)[] = [];
+	let loadScheduleCancel: (() => void) | null = null;
+	let dragAbortController: AbortController | null = null;
+	let dragStartOffset = { x: 0, y: 0 };
+	let suppressCanvasClick = false;
+	let loadRequestId = 0;
+
+	function pickRandom(items: string[]): string | undefined {
+		if (items.length === 0) {
+			return undefined;
+		}
+		return items[Math.floor(Math.random() * items.length)];
+	}
+
+	function clearDialogTimer(): void {
+		if (dialogTimer !== null) {
+			clearTimeout(dialogTimer);
+			dialogTimer = null;
+		}
+	}
+
+	function hideDialog(): void {
+		clearDialogTimer();
+		dialogVisible = false;
+	}
+
+	function showDialog(
+		text: string | string[] | undefined,
+		fallback = "",
+	): void {
+		const resolved = Array.isArray(text) ? pickRandom(text) : text;
+		const message = resolved || fallback;
+		if (!message) {
+			return;
+		}
+		dialogText = message;
+		dialogVisible = true;
+		clearDialogTimer();
+		dialogTimer = setTimeout(() => {
+			dialogVisible = false;
+			dialogTimer = null;
+		}, DIALOG_HIDE_DELAY);
+	}
+
+	function buildWelcomeText(): string {
+		if (typeof document !== "undefined" && document.referrer) {
+			try {
+				const referrer = new URL(document.referrer);
+				if (
+					referrer.hostname &&
+					referrer.origin !== window.location.origin
+				) {
+					return `欢迎来自 “${referrer.hostname}” 的朋友！`;
+				}
+			} catch {
+				// 无效 referrer 走默认欢迎语
+			}
+		}
+		const welcome = dialogConfig.welcome;
+		if (Array.isArray(welcome)) {
+			return pickRandom(welcome) ?? WELCOME_FALLBACK;
+		}
+		if (typeof welcome === "string" && welcome) {
+			return welcome;
+		}
+		return WELCOME_FALLBACK;
+	}
+
+	function showWelcome(): void {
+		showDialog(buildWelcomeText(), WELCOME_FALLBACK);
+	}
+
+	function isExpandedAndEligible(): boolean {
+		return isViewportEligible && !isMinimized;
+	}
+
+	function isPageVisible(): boolean {
+		return (
+			typeof document === "undefined" ||
+			document.visibilityState !== "hidden"
+		);
+	}
+
 	function checkResolution(): boolean {
 		const width = window.innerWidth;
 		const height = window.innerHeight;
-
-		const widthOk = width >= minWidth;
-		const heightOk = minHeight === undefined || height >= minHeight;
-
-		return widthOk && heightOk;
-	}
-
-	// 更新可见状态
-	function updateVisibility() {
-		const wasVisible = isVisible;
-		isVisible = checkResolution();
-
-		if (isVisible && !wasVisible) {
-			// 从隐藏变为显示
-			if (!isLoaded) {
-				shouldRender = true;
-				scheduleLazyLoad();
-			} else {
-				showPio();
-			}
-		} else if (!isVisible && wasVisible) {
-			// 从显示变为隐藏
-			hidePio();
-		}
-	}
-
-	function showPio() {
-		if (pioContainer) {
-			pioContainer.classList.remove("hidden");
-		}
-	}
-
-	function hidePio() {
-		if (pioContainer) {
-			pioContainer.classList.add("hidden");
-		}
-		// 同时隐藏对话栏
-		const win = window as PioWindow;
-		if (win.__pioInstance?.modules?.hideDialog) {
-			win.__pioInstance.modules.hideDialog();
-		}
-	}
-
-	function scheduleInitRetry() {
-		if (initRetryTimeout) {
-			clearTimeout(initRetryTimeout);
-		}
-		initRetryTimeout = setTimeout(() => {
-			initRetryTimeout = null;
-			initPio();
-		}, 100);
-	}
-
-	function initPio() {
-		if (typeof window === "undefined") {return;}
-
-		const win = window as PioWindow;
-
-		if (win.__pioInstance || win.__pioInitialized) {
-			return;
-		}
-
-		if (typeof win.Paul_Pio === "undefined") {
-			if (initRetryCount >= MAX_INIT_RETRIES) {
-				console.error(
-					"[Pio] Paul_Pio not available after maximum retries, giving up",
-				);
-				return;
-			}
-			initRetryCount++;
-			console.warn("[Pio] Paul_Pio not available yet, retrying...");
-			scheduleInitRetry();
-			return;
-		}
-
-		if (!pioContainer || !pioCanvas) {
-			if (initRetryCount >= MAX_INIT_RETRIES) {
-				console.error(
-					"[Pio] DOM elements not found after maximum retries, giving up",
-				);
-				return;
-			}
-			initRetryCount++;
-			console.warn("[Pio] DOM elements not found, retrying...");
-			scheduleInitRetry();
-			return;
-		}
-
-		try {
-			if (isModel3 && typeof win.initPioPixi === "function") {
-				win.initPioPixi(
-					pioConfig.position || "left",
-					canvasWidth,
-					canvasHeight,
-				);
-			}
-
-			win.__pioInstance = new win.Paul_Pio(pioOptions);
-			win.__pioInitialized = true;
-			isLoaded = true;
-			initRetryCount = 0;
-		} catch (e) {
-			console.error("[Pio] Initialization error:", e);
-		}
-	}
-
-	function loadScript(src: string, id: string): Promise<void> {
-		const pending = scriptLoadPromises.get(id);
-		if (pending) {
-			return pending;
-		}
-		if (document.querySelector(`#${id}`)) {
-			return Promise.resolve();
-		}
-
-		const promise = new Promise<void>((resolve, reject) => {
-			const script = document.createElement("script");
-			script.id = id;
-			script.src = src;
-			script.async = true;
-			script.defer = true;
-			script.onload = () => {
-				scriptLoadPromises.delete(id);
-				resolve();
-			};
-			script.onerror = () => {
-				scriptLoadPromises.delete(id);
-				// 失败标签必须移除，否则下次 querySelector 会把它误判为已加载
-				script.remove();
-				reject(new Error(`Failed to load ${src}`));
-			};
-			document.head.appendChild(script);
-		});
-
-		scriptLoadPromises.set(id, promise);
-		return promise;
-	}
-
-	async function loadPioAssets() {
-		if (typeof window === "undefined") {return;}
-
-		const win = window as PioWindow;
-
-		if (win.__pioScriptsLoaded) {
-			scheduleInitRetry();
-			return;
-		}
-
-		try {
-
-			if (isModel3) {
-				await Promise.all([
-					loadScript(
-						"/cdn/live2d/live2dcubismcore.min.js",
-						"cubism-core",
-					),
-					loadScript("/cdn/live2d/pixi.min.js", "pixi-js"),
-				]);
-				await Promise.all([
-					loadScript(
-						"/cdn/live2d/cubism4.min.js",
-						"pixi-live2d-display",
-					),
-					loadScript("/pio/static/pio_sdk4.js", "pio-sdk4-adapter"),
-				]);
-				await loadScript("/pio/static/pio.js", "pio-main-script");
-			} else {
-				await loadScript("/pio/static/l2d.js", "pio-l2d-script");
-				await loadScript("/pio/static/pio.js", "pio-main-script");
-			}
-
-			win.__pioScriptsLoaded = true;
-			scheduleInitRetry();
-		} catch (error) {
-			console.error("[Pio] Failed to load scripts:", error);
-		}
-	}
-
-	// 延迟加载入口：固定延迟 + 用户交互加速，确保 Live2D 完全避开首屏性能观测窗口
-	function scheduleLazyLoad() {
-		// 自动化测试环境（Lighthouse/Playwright 等 CDP 驱动）跳过 Live2D：
-		// 装饰性组件不参与性能测量，对真实用户零影响（navigator.webdriver 仅自动化为 true）
-		if (navigator.webdriver) {
-			console.warn("[Pio] 自动化环境，跳过 Live2D 加载");
-			return;
-		}
-
-		const doLoad = () => {
-			if (!isVisible || isLoaded) {return;}
-			loadPioAssets();
-		};
-
-		// 兜底：固定延迟后无论是否交互都加载（真实用户最终能看到看板娘）
-		if (lazyLoadTimeout) {
-			clearTimeout(lazyLoadTimeout);
-		}
-		lazyLoadTimeout = setTimeout(doLoad, LAZY_LOAD_DELAY);
-
-		cleanupInteractionListeners?.();
-		const interactionEvents = [
-			"mousemove",
-			"touchstart",
-			"scroll",
-			"keydown",
-		];
-		const onInteraction = () => {
-			cleanupInteractionListeners?.();
-			cleanupInteractionListeners = null;
-			if (!isLoaded && isVisible) {
-				// 用户交互后 1s 内快速加载——此监听只服务真实用户
-				//（自动化环境已被上方 navigator.webdriver 检测拦截）
-				if (lazyLoadTimeout) {
-					clearTimeout(lazyLoadTimeout);
-				}
-				lazyLoadTimeout = setTimeout(doLoad, 1000);
-			}
-		};
-		interactionEvents.forEach((e) =>
-			document.addEventListener(e, onInteraction, { passive: true }),
+		return (
+			width >= minWidth &&
+			(minHeight === undefined || height >= minHeight)
 		);
-		cleanupInteractionListeners = () => {
-			interactionEvents.forEach((e) =>
-				document.removeEventListener(e, onInteraction),
-			);
-		};
 	}
 
-	function setupResizeListener() {
-		// 使用 matchMedia 监听宽度变化（性能更好）
+	function syncPlayback(): void {
+		if (!engine) {
+			return;
+		}
+		if (isExpandedAndEligible() && isPageVisible()) {
+			engine.resume();
+		} else {
+			engine.pause();
+		}
+	}
+
+	function cancelScheduledLoad(): void {
+		loadScheduleCancel?.();
+		loadScheduleCancel = null;
+	}
+
+	async function loadCurrentModel(
+		options: { showWelcome?: boolean } = {},
+	): Promise<void> {
+		if (!engine) {
+			return;
+		}
+		const modelUrl = models[currentModelIndex] ?? models[0];
+		if (!modelUrl) {
+			return;
+		}
+		const requestId = ++loadRequestId;
+		isLoading = true;
+		try {
+			await engine.loadModel(modelUrl, {
+				position,
+				width: canvasWidth,
+				height: canvasHeight,
+				onExpressionsChange: (next) => {
+					if (requestId === loadRequestId) {
+						hasExpressions = next;
+					}
+				},
+			});
+			if (requestId !== loadRequestId) {
+				return;
+			}
+			isLoaded = true;
+			syncPlayback();
+			if (options.showWelcome !== false) {
+				showWelcome();
+			}
+		} catch (error) {
+			if (requestId !== loadRequestId) {
+				return;
+			}
+			console.error("[Pio] Failed to load Live2D model:", error);
+		} finally {
+			if (requestId === loadRequestId) {
+				isLoading = false;
+			}
+		}
+	}
+
+	function scheduleLoadIfNeeded(): void {
+		if (!engine || isLoaded || isLoading || !isExpandedAndEligible()) {
+			return;
+		}
+		if (loadScheduleCancel) {
+			return;
+		}
+		loadScheduleCancel = scheduleLive2DLoad(() => {
+			loadScheduleCancel = null;
+			if (!isExpandedAndEligible() || isLoaded || isLoading) {
+				return;
+			}
+			void loadCurrentModel();
+		});
+	}
+
+	function updateVisibility(): void {
+		const eligible = checkResolution();
+		if (eligible === isViewportEligible) {
+			return;
+		}
+		isViewportEligible = eligible;
+		syncPlayback();
+		if (eligible) {
+			scheduleLoadIfNeeded();
+		} else {
+			cancelScheduledLoad();
+		}
+	}
+
+	function handleVisibilityChange(): void {
+		if (!engine) {
+			return;
+		}
+		if (isPageVisible()) {
+			syncPlayback();
+			scheduleLoadIfNeeded();
+		} else {
+			engine.pause();
+		}
+	}
+
+	function setupResizeListener(): void {
 		mediaQuery = window.matchMedia(`(min-width: ${minWidth}px)`);
 		mediaQuery.addEventListener("change", updateVisibility);
-
-		// 如果配置了高度阈值，使用 resize 事件监听
 		if (minHeight !== undefined) {
 			window.addEventListener("resize", updateVisibility);
 		}
 	}
 
-	function cleanupResizeListener() {
-		if (mediaQuery) {
-			mediaQuery.removeEventListener("change", updateVisibility);
+	function cleanupResizeListener(): void {
+		if (typeof window === "undefined") {
+			return;
 		}
+		mediaQuery?.removeEventListener("change", updateVisibility);
+		mediaQuery = null;
 		if (minHeight !== undefined) {
 			window.removeEventListener("resize", updateVisibility);
 		}
 	}
 
-	onMount(() => {
-		if (!pioConfig.enable) {return;}
-
-		// 初始检查分辨率
-		isVisible = checkResolution();
-
-		// 监听与 Swup hooks 无论初始是否可见都要注册，
-		// 否则窄窗口启动后拉宽永远不会触发加载。
-		setupSwupHooks();
-		setupResizeListener();
-
-		if (!isVisible) {
+	function setupSwupHooks(): void {
+		if (typeof window === "undefined") {
 			return;
 		}
-
-		// 分辨率满足条件，延迟加载 Live2D（确保 LCP 完成）
-		shouldRender = true;
-		scheduleLazyLoad();
-	});
-
-	onDestroy(() => {
-		cleanupResizeListener();
-		swupCleanupFns.forEach((fn) => fn());
-		swupCleanupFns = [];
-		if (lazyLoadTimeout) {
-			clearTimeout(lazyLoadTimeout);
-			lazyLoadTimeout = null;
-		}
-		if (initRetryTimeout) {
-			clearTimeout(initRetryTimeout);
-			initRetryTimeout = null;
-		}
-		cleanupInteractionListeners?.();
-		cleanupInteractionListeners = null;
-	});
-
-	function setupSwupHooks() {
-		if (typeof window === "undefined") {return;}
-
-		const hideDialog = () => {
-			const win = window as PioWindow;
-			if (win.__pioInstance?.modules?.hideDialog) {
-				win.__pioInstance.modules.hideDialog();
-			} else {
-				const dialog = pioContainer?.querySelector(".pio-dialog");
-				if (dialog) {
-					dialog.classList.remove("active");
-				}
-			}
-		};
-
 		swupCleanupFns.push(
 			onSwupReady(
 				(swup) => {
@@ -385,39 +299,393 @@ import { onDestroy, onMount } from "svelte";
 			),
 		);
 	}
+
+	function showTouchDialog(): void {
+		showDialog(
+			dialogConfig.touch ?? DEFAULT_TOUCH_DIALOGS,
+			DEFAULT_TOUCH_DIALOGS[0],
+		);
+	}
+
+	function handleCanvasClick(): void {
+		if (suppressCanvasClick) {
+			suppressCanvasClick = false;
+			return;
+		}
+		showTouchDialog();
+	}
+
+	function handleCanvasKeydown(event: KeyboardEvent): void {
+		if (event.key === "Enter" || event.key === " ") {
+			event.preventDefault();
+			showTouchDialog();
+		}
+	}
+
+	function goHome(): void {
+		const swup = window.swup;
+		if (typeof swup?.navigate === "function") {
+			swup.navigate("/");
+			return;
+		}
+		window.location.href = "/";
+	}
+
+	function switchModel(): void {
+		if (models.length <= 1) {
+			return;
+		}
+		currentModelIndex = (currentModelIndex + 1) % models.length;
+		const skinTips = dialogConfig.skin;
+		const tip = Array.isArray(skinTips) ? skinTips[1] : undefined;
+		showDialog(tip, "新衣服真漂亮~");
+		if (!isExpandedAndEligible()) {
+			return;
+		}
+		cancelScheduledLoad();
+		void loadCurrentModel({ showWelcome: false });
+	}
+
+	async function handleExpressionClick(): Promise<void> {
+		await engine?.nextExpression();
+		showDialog(EXPRESSION_DIALOGS);
+	}
+
+	function openAboutLink(): void {
+		if (!dialogConfig.link) {
+			return;
+		}
+		window.open(dialogConfig.link, "_blank", "noopener,noreferrer");
+	}
+
+	function minimizePio(): void {
+		if (isMinimized) {
+			return;
+		}
+		isMinimized = true;
+		writePioMinimized(true);
+		cancelScheduledLoad();
+		engine?.pause();
+		hideDialog();
+	}
+
+	function handleClose(): void {
+		minimizePio();
+	}
+
+	function restorePio(): void {
+		hideDialog();
+		isMinimized = false;
+		writePioMinimized(false);
+		syncPlayback();
+		if (isLoaded) {
+			showWelcome();
+			return;
+		}
+		if (!isLoading) {
+			cancelScheduledLoad();
+			void loadCurrentModel();
+		}
+	}
+
+	function handlePointerDown(
+		event: PointerEvent,
+		container: HTMLDivElement | null = pioContainer,
+	): void {
+		if (mode !== "draggable" || event.button !== 0 || !container) {
+			return;
+		}
+		const target =
+			event.target instanceof Element ? event.target : null;
+		if (target?.closest(".pio-action, .pio-dialog, .pio-show")) {
+			return;
+		}
+		const rect = container.getBoundingClientRect();
+		const originX = event.clientX;
+		const originY = event.clientY;
+		dragStartOffset = {
+			x: originX - rect.left,
+			y: originY - rect.top,
+		};
+		suppressCanvasClick = false;
+		isDragging = true;
+		let dragMoved = false;
+		dragAbortController?.abort();
+		const controller = new AbortController();
+		dragAbortController = controller;
+		const { signal } = controller;
+		const onMove = (moveEvent: PointerEvent): void => {
+			if (
+				!dragMoved &&
+				Math.hypot(
+					moveEvent.clientX - originX,
+					moveEvent.clientY - originY,
+				) > DRAG_THRESHOLD
+			) {
+				dragMoved = true;
+			}
+			const maxLeft = Math.max(0, window.innerWidth - canvasWidth);
+			const maxTop = Math.max(0, window.innerHeight - canvasHeight);
+			dragLeft = Math.min(
+				Math.max(0, moveEvent.clientX - dragStartOffset.x),
+				maxLeft,
+			);
+			dragTop = Math.min(
+				Math.max(0, moveEvent.clientY - dragStartOffset.y),
+				maxTop,
+			);
+		};
+		const onEnd = (): void => {
+			isDragging = false;
+			if (dragMoved) {
+				suppressCanvasClick = true;
+			}
+			dragAbortController = null;
+			controller.abort();
+		};
+		window.addEventListener("pointermove", onMove, { signal });
+		window.addEventListener("pointerup", onEnd, { signal });
+		window.addEventListener("pointercancel", onEnd, { signal });
+	}
+
+	function dragContainer(node: HTMLDivElement): { destroy: () => void } {
+		const onPointerDown = (event: PointerEvent): void => {
+			handlePointerDown(event, node);
+		};
+		node.addEventListener("pointerdown", onPointerDown);
+		return {
+			destroy: () => {
+				node.removeEventListener("pointerdown", onPointerDown);
+			},
+		};
+	}
+
+	onMount(() => {
+		if (!pioConfig.enable) {
+			return;
+		}
+		isMinimized = readPioMinimized();
+		isViewportEligible = checkResolution();
+		if (pioCanvas) {
+			engine = new Live2DEngine(pioCanvas);
+		}
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+		setupSwupHooks();
+		setupResizeListener();
+		syncPlayback();
+		if (isExpandedAndEligible()) {
+			scheduleLoadIfNeeded();
+		}
+	});
+
+	onDestroy(() => {
+		cancelScheduledLoad();
+		clearDialogTimer();
+		cleanupResizeListener();
+		if (typeof document !== "undefined") {
+			document.removeEventListener(
+				"visibilitychange",
+				handleVisibilityChange,
+			);
+		}
+		dragAbortController?.abort();
+		dragAbortController = null;
+		swupCleanupFns.forEach((fn) => fn());
+		swupCleanupFns = [];
+		engine?.destroy();
+		engine = null;
+	});
 </script>
 
 {#if pioConfig.enable}
 	<div
 		class="pio-container"
-		class:left={pioConfig.position === "left"}
-		class:right={pioConfig.position !== "left"}
+		class:left={position === "left"}
+		class:right={position !== "left"}
 		class:loaded={isLoaded}
-		class:hidden={!isVisible}
+		class:ineligible={!isViewportEligible}
+		class:minimized={isMinimized}
+		class:draggable={mode === "draggable"}
+		class:dragging={isDragging}
+		style={containerStyle}
 		bind:this={pioContainer}
+		use:dragContainer
 		data-swup-persist="pio-live2d"
-		style="width: {canvasWidth}px; height: {canvasHeight}px;"
 	>
-		{#if shouldRender}
-			<div class="pio-dialog"></div>
-			<div class="pio-action"></div>
-			<canvas
-				id="pio"
-				bind:this={pioCanvas}
-				width={canvasWidth}
-				height={canvasHeight}
-			></canvas>
+		{#if isViewportEligible && isMinimized}
+			<button
+				type="button"
+				class="pio-show"
+				aria-label="展开看板娘"
+				title="展开看板娘"
+				onclick={restorePio}
+			>
+				<img src="/pio/static/avatar.jpg" alt="" draggable="false" />
+			</button>
 		{/if}
+
+		<div
+			class="pio-dialog"
+			class:active={dialogVisible && isViewportEligible && !isMinimized}
+		>
+			<span class="pio-dialog-text">{dialogText}</span>
+		</div>
+
+		<div class="pio-action">
+			<button
+				type="button"
+				class="pio-btn pio-home"
+				aria-label="返回首页"
+				title="返回首页"
+				onmouseenter={() =>
+					showDialog(dialogConfig.home, "点击这里回到首页！")}
+				onclick={goHome}
+			>
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M3 10.5 12 3l9 7.5" />
+					<path d="M5 9.5V21h14V9.5" />
+					<path d="M9 21v-6h6v6" />
+				</svg>
+			</button>
+
+			{#if models.length > 1}
+				<button
+					type="button"
+					class="pio-btn pio-skin"
+					aria-label="切换模型"
+					title="切换模型"
+					onmouseenter={() => {
+						const skinTips = dialogConfig.skin;
+						showDialog(
+							Array.isArray(skinTips) ? skinTips[0] : undefined,
+							"想看看我的新衣服吗？",
+						);
+					}}
+					onclick={switchModel}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path
+							d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"
+						/>
+					</svg>
+				</button>
+			{/if}
+
+			{#if hasExpressions}
+				<button
+					type="button"
+					class="pio-btn pio-express"
+					aria-label="切换表情"
+					title="切换表情"
+					onmouseenter={() => showDialog(" 点我换个表情吧！")}
+					onclick={handleExpressionClick}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<circle cx="12" cy="12" r="10" />
+						<path d="M8 14s1.5 2 4 2 4-2 4-2" />
+						<path d="M9 9h.01" />
+						<path d="M15 9h.01" />
+					</svg>
+				</button>
+			{/if}
+
+			{#if dialogConfig.link}
+				<button
+					type="button"
+					class="pio-btn pio-info"
+					aria-label="关于本站"
+					title="关于本站"
+					onmouseenter={() => showDialog("想了解更多关于我的信息吗？")}
+					onclick={openAboutLink}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<circle cx="12" cy="12" r="10" />
+						<path d="M12 16v-4" />
+						<path d="M12 8h.01" />
+					</svg>
+				</button>
+			{/if}
+
+			<button
+				type="button"
+				class="pio-btn pio-close"
+				aria-label="收起看板娘"
+				title="收起看板娘"
+				onmouseenter={() =>
+					showDialog(dialogConfig.close, "QWQ 下次再见吧~")}
+				onclick={handleClose}
+			>
+				<svg
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M18 6 6 18" />
+					<path d="m6 6 12 12" />
+				</svg>
+			</button>
+		</div>
+
+		<canvas
+			id="pio"
+			class="pio-canvas"
+			bind:this={pioCanvas}
+			width={canvasWidth}
+			height={canvasHeight}
+			role="button"
+			tabindex="0"
+			aria-label="Live2D 看板娘"
+			onclick={handleCanvasClick}
+			onkeydown={handleCanvasKeydown}
+		></canvas>
 	</div>
 {/if}
 
 <style>
 	.pio-container {
-		position: fixed !important;
-		bottom: 0 !important;
-		z-index: 52 !important;
+		position: fixed;
+		bottom: 0;
+		z-index: 52;
 		overflow: visible;
 		pointer-events: none;
+		color: var(--content-meta);
+		user-select: none;
 	}
 
 	.pio-container.left {
@@ -432,40 +700,175 @@ import { onDestroy, onMount } from "svelte";
 		pointer-events: auto;
 	}
 
-	.pio-container.hidden {
-		display: none !important;
+	.pio-container.ineligible {
+		display: none;
 	}
 
-	.pio-container :global(.pio-action) {
-		position: absolute;
-		top: 3em;
+	.pio-container.minimized {
+		pointer-events: none;
+	}
+
+	.pio-container.minimized .pio-canvas,
+	.pio-container.minimized .pio-dialog,
+	.pio-container.minimized .pio-action {
+		display: none;
+	}
+
+	.pio-container.draggable .pio-canvas {
+		cursor: grab;
+		touch-action: none;
+	}
+
+	.pio-container.dragging .pio-canvas {
+		cursor: grabbing;
+	}
+
+	.pio-canvas {
+		display: block;
+		pointer-events: none;
+	}
+
+	.pio-container.loaded .pio-canvas {
 		pointer-events: auto;
 	}
 
-	.pio-container.left :global(.pio-action) {
-		right: 0;
-	}
-
-	.pio-container.right :global(.pio-action) {
-		left: 0;
-	}
-
-	.pio-container :global(.pio-dialog) {
+	.pio-dialog {
 		position: absolute;
 		bottom: calc(100% + 0.5em);
+		z-index: 1;
+		min-width: 12em;
+		max-width: 18em;
+		padding: 0.65rem 0.9rem;
+		font-size: 0.8rem;
+		line-height: 1.5;
+		word-break: break-all;
+		color: var(--deep-text);
+		background: var(--card-bg);
+		border: 1px solid var(--line-divider);
+		border-radius: var(--radius-large);
+		box-shadow: 0 8px 24px color-mix(in srgb, var(--page-bg) 70%, transparent);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition:
+			opacity 0.3s ease,
+			visibility 0.3s ease;
+	}
+
+	.pio-dialog.active {
+		opacity: 1;
+		visibility: visible;
 		pointer-events: auto;
 	}
 
-	.pio-container.left :global(.pio-dialog) {
+	.pio-container.left .pio-dialog {
 		left: 1em;
 	}
 
-	.pio-container.right :global(.pio-dialog) {
+	.pio-container.right .pio-dialog {
 		right: 1em;
 	}
 
-	#pio {
-		display: block;
+	.pio-action {
+		position: absolute;
+		top: 3em;
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.25s ease;
+	}
+
+	.pio-container.left .pio-action {
+		right: 0;
+	}
+
+	.pio-container.right .pio-action {
+		left: 0;
+	}
+
+	.pio-container:hover .pio-action,
+	.pio-container:focus-within .pio-action {
+		opacity: 1;
 		pointer-events: auto;
+	}
+
+	.pio-btn {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		padding: 0;
+		color: var(--primary);
+		cursor: pointer;
+		background: color-mix(in srgb, var(--card-bg) 92%, transparent);
+		border: 1px solid var(--line-divider);
+		border-radius: 9999px;
+		box-shadow: 0 2px 8px color-mix(in srgb, var(--page-bg) 70%, transparent);
+		transition:
+			transform 0.2s ease,
+			background-color 0.2s ease,
+			border-color 0.2s ease;
+	}
+
+	.pio-btn:hover,
+	.pio-btn:focus-visible {
+		background: color-mix(in srgb, var(--primary) 14%, var(--card-bg));
+		border-color: color-mix(
+			in srgb,
+			var(--primary) 45%,
+			var(--line-divider)
+		);
+		outline: none;
+		transform: scale(1.08);
+	}
+
+	.pio-btn svg {
+		display: block;
+		width: 1rem;
+		height: 1rem;
+	}
+
+	.pio-show {
+		position: absolute;
+		bottom: 1em;
+		width: 3em;
+		height: 3em;
+		padding: 0;
+		overflow: hidden;
+		cursor: pointer;
+		background: var(--card-bg);
+		border: 2px solid color-mix(in srgb, var(--primary) 60%, var(--card-bg));
+		border-radius: 9999px;
+		box-shadow: 0 4px 16px color-mix(in srgb, var(--page-bg) 70%, transparent);
+		pointer-events: auto;
+		transition:
+			transform 0.3s ease,
+			box-shadow 0.3s ease;
+	}
+
+	.pio-container.left .pio-show {
+		left: 1em;
+	}
+
+	.pio-container.right .pio-show {
+		right: 1em;
+	}
+
+	.pio-show img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		pointer-events: none;
+	}
+
+	.pio-show:hover,
+	.pio-show:focus-visible {
+		outline: none;
+		transform: translateY(-0.25em) scale(1.06);
+		box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 30%, transparent);
 	}
 </style>
