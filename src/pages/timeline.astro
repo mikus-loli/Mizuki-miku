@@ -67,9 +67,10 @@ const subtitle = i18n(I18nKey.timelineSubtitle);
 <MainGridLayout title={title} description={subtitle}>
 	<script>
 		import("../scripts/right-sidebar-layout");
-	</script>
+		import { setupFilterTabs } from "../scripts/pages/filter-tabs";
 
-	<script is:inline src="/js/filter-tabs-handler.js"></script>
+		setupFilterTabs();
+	</script>
 
 	<div
 		class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32"

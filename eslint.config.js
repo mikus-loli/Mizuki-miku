@@ -46,8 +46,6 @@ export default tseslint.config(
 			"**/*.html",
 			"**/*.md",
 			"**/*.mdx",
-			// Astro template parse error with astro-eslint-parser
-			"src/layouts/Layout.astro",
 		],
 	},
 

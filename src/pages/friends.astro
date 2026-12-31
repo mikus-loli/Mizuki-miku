@@ -36,6 +36,9 @@ const allTags = Array.from(new Set(friendsList.flatMap((item) => item.tags)));
 	</script>
 	<script>
 		import("../scripts/right-sidebar-layout");
+		import { setupFriendsPage } from "../scripts/pages/friends";
+
+		setupFriendsPage();
 	</script>
 
 	<div
@@ -132,9 +135,6 @@ const allTags = Array.from(new Set(friendsList.flatMap((item) => item.tags)));
 			</div>
 		</div>
 	</div>
-
-	<!-- 引用全局脚本 -->
-	<script is:inline src="/js/friends-page-handler.js"></script>
 </MainGridLayout>
 
 <style>
