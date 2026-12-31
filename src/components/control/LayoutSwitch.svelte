@@ -1,22 +1,28 @@
 <script lang="ts">
 	import I18nKey from "@i18n/i18nKey";
 	import { i18n } from "@i18n/translation";
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 
 	import { sidebarLayoutConfig, siteConfig } from "../../config";
-
-	type LayoutMode = "list" | "grid";
+	import {
+		getDefaultLayoutMode,
+		getStoredLayoutMode,
+		type LayoutMode,
+		setLayoutMode,
+	} from "../../scripts/layout-mode";
 
 	interface Props {
 		currentLayout?: LayoutMode;
 	}
 
-	const { currentLayout: _currentLayout = "list" }: Props = $props();
+	const { currentLayout: inputLayout }: Props = $props();
 
 	let mounted = $state(false);
 	let isSmallScreen = $state(false);
 	let isSwitching = $state(false);
-	let userPreference = $state<LayoutMode>(_currentLayout);
+	let userPreference = $state<LayoutMode>(
+		untrack(() => inputLayout ?? getDefaultLayoutMode()),
+	);
 	let mediaQueryList: MediaQueryList | null = null;
 
 	const BREAKPOINT =
@@ -40,17 +46,13 @@
 		}
 	}
 
-	// 辅助函数：同时更新两种存储
-	// sessionStorage 用于判断当前会话状态（关闭标签页失效）
-	// localStorage 用于兼容其他组件（如 PostPage.astro）
-	// TODO: 使用 sessionStorage 存储状态，关闭标签页即销毁。不应把缓存数据存在访客本地电脑上
+	// 统一由 layout-mode.ts 负责持久化与应用
 	function updateStorage(layout: LayoutMode) {
-		sessionStorage.setItem("postListLayout", layout);
-		localStorage.setItem("postListLayout", layout);
+		setLayoutMode(layout, { notify: false, apply: false });
 	}
 
-	function getSavedSessionLayout(): LayoutMode | null {
-		return sessionStorage.getItem("postListLayout") as LayoutMode;
+	function getSavedLayout(): LayoutMode | null {
+		return getStoredLayoutMode();
 	}
 
 	function switchLayout() {
@@ -62,8 +64,8 @@
 		const newLayout = userPreference === "list" ? "grid" : "list";
 		userPreference = newLayout;
 
-		// 更新存储
-		updateStorage(newLayout);
+		// 更新存储并立即应用
+		setLayoutMode(newLayout, { notify: false });
 	}
 
 	function onAnimationEnd() {
@@ -77,19 +79,16 @@
 	onMount(() => {
 		mounted = true;
 
-		const sessionLayout = getSavedSessionLayout();
-		const defaultLayout = siteConfig.postListLayout
-			.defaultMode as LayoutMode;
+		const savedLayout = getSavedLayout();
+		const defaultLayout = getDefaultLayoutMode();
 
-		if (sessionLayout === "list" || sessionLayout === "grid") {
-			userPreference = sessionLayout;
-
-			if (localStorage.getItem("postListLayout") !== sessionLayout) {
-				localStorage.setItem("postListLayout", sessionLayout);
-			}
+		if (savedLayout) {
+			userPreference = savedLayout;
+			// 同步 localStorage / sessionStorage，避免两种存储不一致
+			updateStorage(savedLayout);
 		} else {
-			userPreference = defaultLayout;
-			updateStorage(defaultLayout);
+			userPreference = inputLayout ?? defaultLayout;
+			updateStorage(userPreference);
 		}
 
 		mediaQueryList = window.matchMedia(`(min-width: ${BREAKPOINT}px)`);
@@ -111,13 +110,7 @@
 
 		const handleSwupEvent = () => {
 			setTimeout(() => {
-				const saved = getSavedSessionLayout();
-				if (saved === "list" || saved === "grid") {
-					userPreference = saved;
-				} else {
-					userPreference = siteConfig.postListLayout
-						.defaultMode as LayoutMode;
-				}
+				userPreference = getSavedLayout() ?? getDefaultLayoutMode();
 			}, 200);
 		};
 

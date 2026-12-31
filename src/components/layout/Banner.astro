@@ -185,40 +185,41 @@ const hasBannerLink = !!siteConfig.banner.credit.url;
 		<div id="banner-single-container" class="relative h-full w-full">
 			<script
 				is:inline
+				data-swup-ignore-script
 				define:vars={{
 					desktopImages: resolvedDesktopImages,
 					mobileImages: resolvedMobileImages,
 					position: siteConfig.banner.position,
 				}}
 			>
-				(function () {
-					const getRandomImage = (images, storageKey) => {
-						if (Array.isArray(images)) {
-							if (images.length === 0) {return null;}
-							if (images.length === 1) {return images[0];}
+				window.__mizukiBannerSingle = {
+					desktopImages,
+					mobileImages,
+					position,
+				};
+			</script>
+			<script>
+				import { pickRandomImage } from "../../utils/random-image";
 
-							const lastIndex = sessionStorage.getItem(storageKey);
-							let newIndex;
-
-							do {
-								newIndex = Math.floor(Math.random() * images.length);
-							} while (newIndex === parseInt(lastIndex || "-1"));
-
-							sessionStorage.setItem(storageKey, newIndex.toString());
-							return images[newIndex];
-						}
-						return images || null;
-					};
-
-					const container = document.getElementById("banner-single-container");
-
-					// 检查容器是否已有图片，避免在页面切换或缩放时重复创建
-					if (container.querySelector("img")) {
+				function initBannerSingleImage(): void {
+					const container = document.getElementById(
+						"banner-single-container",
+					);
+					if (!container || container.querySelector("img")) {
 						return;
 					}
 
-					const desktopSrc = getRandomImage(desktopImages, "banner_desktop_index");
-					const mobileSrc = getRandomImage(mobileImages, "banner_mobile_index");
+					const config = window.__mizukiBannerSingle;
+					if (!config) {
+						return;
+					}
+
+					const desktopSrc = pickRandomImage(config.desktopImages, {
+						storageKey: "banner_desktop_index",
+					});
+					const mobileSrc = pickRandomImage(config.mobileImages, {
+						storageKey: "banner_mobile_index",
+					});
 
 					if (mobileSrc) {
 						const mobileImg = document.createElement("img");
@@ -228,7 +229,7 @@ const hasBannerLink = !!siteConfig.banner.credit.url;
 						mobileImg.src = mobileSrc;
 						mobileImg.loading = "eager";
 						mobileImg.fetchPriority = "high";
-						mobileImg.dataset.position = position;
+						mobileImg.dataset.position = config.position;
 						container.appendChild(mobileImg);
 					}
 
@@ -241,10 +242,20 @@ const hasBannerLink = !!siteConfig.banner.credit.url;
 						desktopImg.src = desktopSrc;
 						desktopImg.loading = "eager";
 						desktopImg.fetchPriority = "high";
-						desktopImg.dataset.position = position;
+						desktopImg.dataset.position = config.position;
 						container.appendChild(desktopImg);
 					}
-				})();
+				}
+
+				if (document.readyState === "loading") {
+					document.addEventListener(
+						"DOMContentLoaded",
+						initBannerSingleImage,
+						{ once: true },
+					);
+				} else {
+					initBannerSingleImage();
+				}
 			</script>
 		</div>
 	)}

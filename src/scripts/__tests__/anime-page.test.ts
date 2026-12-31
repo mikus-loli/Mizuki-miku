@@ -222,12 +222,13 @@ describe("anime-page 布局初始化与无动态 style 注入", () => {
 		expect(
 			container.classList.contains("anime-layout-no-transition"),
 		).toBe(false);
-		expect(rightSidebar.style.display).toBe("none");
 		expect(rightSidebar.classList.contains("hidden-in-grid-mode")).toBe(
 			true,
 		);
-		expect(mainGrid.style.gridTemplateColumns).toBe("17.5rem 1fr");
-		expect(mainGrid.classList.contains("two-column-layout")).toBe(true);
+		expect(mainGrid.getAttribute("data-layout-mode")).toBe("grid");
+		// 布局统一由 CSS 接管，不再写入内联 grid 样式
+		expect(mainGrid.style.gridTemplateColumns).toBe("");
+		expect(mainGrid.classList.contains("two-column-layout")).toBe(false);
 		expect(document.head.querySelectorAll("style").length).toBe(0);
 	});
 

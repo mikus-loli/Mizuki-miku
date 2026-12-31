@@ -8,6 +8,7 @@
  */
 
 import { onSwupReady } from "../utils/swup-ready";
+import { applyPostListLayout, getLayoutMode } from "./layout-mode";
 
 const CONTAINER_ID = "anime-list-container";
 const SENTINEL_ID = "infinite-scroll-sentinel";
@@ -94,35 +95,12 @@ function updateAnimeListLayout(layout: string, shouldAnimate = true): void {
 	const hasRightSidebars = pageHasRightSidebars(animeListContainer);
 	if (layout === "grid") {
 		animeListContainer.classList.add("anime-grid-mode");
-		if (hasRightSidebars) {
-			const rightSidebar =
-				document.querySelector<HTMLElement>(".right-sidebar-container");
-			if (rightSidebar) {
-				rightSidebar.style.display = "none";
-				rightSidebar.classList.add("hidden-in-grid-mode");
-			}
-		}
-		const mainGrid = document.getElementById("main-grid");
-		if (mainGrid) {
-			mainGrid.style.gridTemplateColumns = "17.5rem 1fr";
-			mainGrid.classList.add("two-column-layout");
-		}
+		// 统一由 layout-mode 应用主网格/右侧边栏状态，不再写内联 grid 样式
+		applyPostListLayout("grid", { updateSidebar: hasRightSidebars });
 	} else {
 		animeListContainer.classList.add("anime-list-mode");
 		animeListContainer.classList.add("grid-cols-1", "lg:grid-cols-2");
-		if (hasRightSidebars) {
-			const rightSidebar =
-				document.querySelector<HTMLElement>(".right-sidebar-container");
-			if (rightSidebar) {
-				rightSidebar.style.display = "";
-				rightSidebar.classList.remove("hidden-in-grid-mode");
-			}
-		}
-		const mainGrid = document.getElementById("main-grid");
-		if (mainGrid) {
-			mainGrid.style.gridTemplateColumns = "";
-			mainGrid.classList.remove("two-column-layout");
-		}
+		applyPostListLayout("list", { updateSidebar: hasRightSidebars });
 	}
 
 	void animeListContainer.offsetHeight;
@@ -185,7 +163,7 @@ function initAnimeLayout(): boolean {
 	if (!animeListContainer) {
 		return false;
 	}
-	const currentLayout = localStorage.getItem("postListLayout") || "list";
+	const currentLayout = getLayoutMode();
 	updateAnimeListLayout(currentLayout, false);
 	requestAnimationFrame(() => {
 		animeListContainer.classList.remove("opacity-0");
@@ -229,8 +207,7 @@ function tryInitAnimeLayout(): void {
 				const animeListContainer =
 					document.getElementById(CONTAINER_ID);
 				if (animeListContainer) {
-					const currentLayout =
-						localStorage.getItem("postListLayout") || "list";
+					const currentLayout = getLayoutMode();
 					updateAnimeListLayout(currentLayout, false);
 					animeListContainer.classList.remove("opacity-0");
 				}

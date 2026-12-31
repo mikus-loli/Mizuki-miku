@@ -5,6 +5,7 @@
 
 import { widgetConfigs } from "../config";
 import { initLinkPreloading } from "../utils/navigation-utils";
+import { onSwupReady } from "../utils/swup-ready";
 import { SWUP_SELECTORS } from "./core/swup-config";
 import { SwupHooksManager } from "./core/swup-hooks";
 import { setupSakuraOnDOMReady } from "./effects/sakura-effect";
@@ -127,25 +128,13 @@ export class SwupManager {
 			checkKatex();
 			this.hooksManager.registerHooks();
 		} else {
-			// @swup/astro 不派发 swup:enable；用短轮询等待 window.swup。
-			let attempts = 0;
-			const tryRegisterHooks = () => {
-				if (!window?.swup?.hooks || !this.hooksManager) {
-					return false;
-				}
-				this.hooksManager.registerHooks();
-				return true;
-			};
-			const retryTimer = setInterval(() => {
-				if (tryRegisterHooks() || ++attempts >= 50) {
-					clearInterval(retryTimer);
-					if (attempts >= 50) {
-						console.warn(
-							"[SwupManager] Swup not ready after timeout",
-						);
-					}
-				}
-			}, 100);
+			// @swup/astro 不派发 swup:enable；复用 onSwupReady 等待 window.swup。
+			onSwupReady(
+				() => {
+					this.hooksManager?.registerHooks();
+				},
+				{ intervalMs: 100, timeoutMs: 5000 },
+			);
 
 			// 监听 DOM 加载（确保首屏也能加载优化组件）
 			if (document.readyState === "loading") {
@@ -188,7 +177,8 @@ export class SwupManager {
 
 	/**
 	 * 显示 Banner
-	 * 轮播图由 Banner.astro 中的内联脚本自行初始化（data-swup-ignore-script），
+	 * 轮播图由打包模块 scripts/banner-carousel.ts 初始化，单图配置由
+	 * Banner.astro 的一次性内联脚本（data-swup-ignore-script）写入；
 	 * 此处仅处理单图模式的淡入效果。
 	 */
 	showBanner(): void {

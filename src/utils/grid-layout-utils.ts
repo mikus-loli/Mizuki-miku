@@ -2,6 +2,7 @@
  * 网格布局工具函数
  * 提供 MainGridLayout 使用的服务端布局计算逻辑
  */
+import { normalizeLayoutMode } from "../scripts/layout-mode";
 import type { SiteConfig } from "../types/config";
 import type { widgetManager } from "./widget-manager";
 
@@ -112,9 +113,11 @@ export function calculateGridLayout(
 	const tabletShowRightSidebar = false;
 	const tabletAnySidebar = tabletShowLeftSidebar;
 
-	// 检查默认布局模式，如果是 grid 模式，右侧边栏初始就应该隐藏
-	const defaultPostListLayout =
-		siteConfig.postListLayout?.defaultMode || "list";
+	// 检查默认布局模式（复用 layout-mode 的规范化口径，尊重入参 siteConfig），
+	// 如果是 grid 模式，右侧边栏初始就应该隐藏
+	const defaultPostListLayout = normalizeLayoutMode(
+		siteConfig.postListLayout?.defaultMode,
+	);
 	const initialRightSidebarHidden = defaultPostListLayout === "grid";
 
 	// 动态网格布局类名 - 根据侧边栏模式和是否有组件调整列宽

@@ -33,19 +33,34 @@ const lastModified = dayjs(updatedDate).utc().format("YYYY-MM-DDTHH:mm:ss");
 	</div>
 
 	<div class:list={["card-base p-6 mb-4", className]}>
-		<script is:inline>
-			function runtime() {
+		<script>
+			function stopLastModifiedTimer(): void {
+				if (
+					window.__lastModifiedTimer !== undefined &&
+					window.__lastModifiedTimer !== null
+				) {
+					clearInterval(window.__lastModifiedTimer);
+					window.__lastModifiedTimer = null;
+				}
+			}
+
+			function updateLastModifiedRuntime(): void {
 				const lastModifiedElement =
 					document.getElementById("last-modified");
-				if (!lastModifiedElement) {
+				const target = document.getElementById("modifiedtime");
+				if (!lastModifiedElement || !target) {
+					stopLastModifiedTimer();
 					return;
 				}
 
 				const startDate = new Date(
-					lastModifiedElement.dataset.lastModified,
+					lastModifiedElement.dataset.lastModified ?? "",
 				);
 				const currentDate = new Date();
-				const diff = currentDate - startDate;
+				const diff = currentDate.getTime() - startDate.getTime();
+				if (!Number.isFinite(diff)) {
+					return;
+				}
 				const seconds = Math.floor(diff / 1000);
 				const days = Math.floor(seconds / 86400);
 				const hours = Math.floor((seconds % 86400) / 3600);
@@ -56,13 +71,14 @@ const lastModified = dayjs(updatedDate).utc().format("YYYY-MM-DDTHH:mm:ss");
 				const months = Math.floor((days % 365) / 30);
 				const remainingDays = days % 30;
 
-				const prefix = lastModifiedElement.dataset.prefix;
-				const yearKey = lastModifiedElement.dataset.year;
-				const monthKey = lastModifiedElement.dataset.month;
-				const dayKey = lastModifiedElement.dataset.day;
-				const hourKey = lastModifiedElement.dataset.hour;
-				const minuteKey = lastModifiedElement.dataset.minute;
-				const secondKey = lastModifiedElement.dataset.second;
+				const { dataset } = lastModifiedElement;
+				const prefix = dataset.prefix ?? "";
+				const yearKey = dataset.year ?? "";
+				const monthKey = dataset.month ?? "";
+				const dayKey = dataset.day ?? "";
+				const hourKey = dataset.hour ?? "";
+				const minuteKey = dataset.minute ?? "";
+				const secondKey = dataset.second ?? "";
 
 				let runtimeString = prefix + " ";
 				if (years > 0) {
@@ -86,10 +102,51 @@ const lastModified = dayjs(updatedDate).utc().format("YYYY-MM-DDTHH:mm:ss");
 					runtimeString += `${secs} ${secondKey}`;
 				}
 
-				document.getElementById("modifiedtime").innerHTML =
-					runtimeString;
+				// 使用 textContent 而非 innerHTML，避免 XSS 风险
+				target.textContent = runtimeString;
 			}
-			setInterval(runtime, 1000);
+
+			function startLastModifiedTimer(): void {
+				stopLastModifiedTimer();
+				if (!document.getElementById("last-modified")) {
+					return;
+				}
+				updateLastModifiedRuntime();
+				window.__lastModifiedTimer = window.setInterval(
+					updateLastModifiedRuntime,
+					1000,
+				);
+			}
+
+			function bindLastModifiedLifecycle(): void {
+				if (window.__lastModifiedLifecycleBound) {
+					return;
+				}
+				window.__lastModifiedLifecycleBound = true;
+				document.addEventListener(
+					"astro:before-swap",
+					stopLastModifiedTimer,
+				);
+				document.addEventListener(
+					"astro:after-swap",
+					startLastModifiedTimer,
+				);
+				document.addEventListener(
+					"astro:page-load",
+					startLastModifiedTimer,
+				);
+			}
+
+			bindLastModifiedLifecycle();
+			if (document.readyState === "loading") {
+				document.addEventListener(
+					"DOMContentLoaded",
+					startLastModifiedTimer,
+					{ once: true },
+				);
+			} else {
+				startLastModifiedTimer();
+			}
 		</script>
 		<div class="flex items-center gap-3">
 			<div

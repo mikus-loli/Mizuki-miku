@@ -57,7 +57,6 @@ declare global {
 		mobileTOCInit?: () => void;
 		initSemifullScrollDetection?: () => void;
 		semifullScrollHandler?: (() => void) | null;
-		__pendingLayoutMode?: string;
 		iconifyLoaded?: boolean;
 
 		CardTOC?: {
@@ -79,6 +78,26 @@ declare global {
 		__iconifyLoaderInitialized?: boolean;
 		/** Profile 卡片站点统计：多实例共享同一把请求锁。 */
 		__siteStatsFetching?: boolean;
+		/** GridScripts 内联配置与单实例守卫。 */
+		__mizukiGridConfig?: {
+			navbarTransparentMode?: string;
+			defaultWallpaperMode?: string;
+			defaultPostListLayout?: string;
+			BANNER_HEIGHT?: number;
+		};
+		__mizukiGridEarlyInit?: boolean;
+		__mizukiGridScriptsInitialized?: boolean;
+		/** Banner 单图模式的图片配置（一次性内联脚本 → 打包模块）。 */
+		__mizukiBannerSingle?: {
+			desktopImages: string[];
+			mobileImages: string[];
+			position?: string;
+		};
+		/** LastModified 计时器与生命周期守卫。 */
+		__lastModifiedTimer?: number | null;
+		__lastModifiedLifecycleBound?: boolean;
+		/** SiteStats 单实例定时器。 */
+		__siteStatsUpdateTimer?: number | null;
 		/** IconifyLoader 组件的注入参数（is:inline 配置块 → 打包模块）。 */
 		__iconifyLoaderOptions?: {
 			preloadIcons?: string[];

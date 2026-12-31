@@ -12,7 +12,7 @@ const { preloadIcons = [], timeout = 10000, retryCount = 3 } = Astro.props;
 ---
 
 <!-- Iconify图标库加载器 -->
-<script is:inline define:vars={{ preloadIcons, timeout, retryCount }}>
+<script is:inline data-swup-ignore-script define:vars={{ preloadIcons, timeout, retryCount }}>
 	window.__iconifyLoaderOptions = { preloadIcons, timeout, retryCount };
 </script>
 <script>
