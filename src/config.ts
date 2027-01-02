@@ -254,9 +254,9 @@ export const siteConfig: SiteConfig = {
 
 	// Umami 统计配置（自行部署后填写 src 与 websiteId，关闭或留空时不渲染）
 	umami: {
-		enable: true, // 是否启用 Umami 统计
-		src: "https://umami.mikus.ink/script.js", // Umami 脚本地址
-		websiteId: "f4320e52-859c-4431-bfab-6e43f70aeec0", // Umami 站点 ID
+		enable: false, // 是否启用 Umami 统计
+		src: "", // Umami 脚本地址
+		websiteId: "", // Umami 站点 ID
 	},
 
 	// 首屏提前建连的跨域源（统计脚本、图床等）
