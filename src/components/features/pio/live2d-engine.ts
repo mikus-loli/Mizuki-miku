@@ -104,7 +104,11 @@ export class Live2DEngine {
 		this.baseModelWidth = model.width;
 		this.baseModelHeight = model.height;
 		this.applyLayout(model);
+		this.guardModelFocus(model);
 		model.autoUpdate = !this.isPaused;
+		if (this.isPaused) {
+			model.unregisterInteraction?.();
+		}
 		this.bindModelEvents(model, options);
 		options.onExpressionsChange?.(detectExpressions(model));
 	}
@@ -153,6 +157,7 @@ export class Live2DEngine {
 		this.isPaused = true;
 		if (this.currentModel) {
 			this.currentModel.autoUpdate = false;
+			this.currentModel.unregisterInteraction?.();
 		}
 		this.app?.stop?.();
 	}
@@ -163,7 +168,12 @@ export class Live2DEngine {
 		}
 		this.isPaused = false;
 		if (this.currentModel) {
+			this.sanitizeFocusController(this.currentModel);
 			this.currentModel.autoUpdate = true;
+			const interactionManager = this.app?.renderer?.plugins?.interaction;
+			if (interactionManager) {
+				this.currentModel.registerInteraction?.(interactionManager);
+			}
 		}
 		this.app?.start?.();
 	}
@@ -235,6 +245,62 @@ export class Live2DEngine {
 			model.scale.y = scale;
 		}
 		model.x = this.position === "left" ? 0 : this.width - modelWidth * scale;
+	}
+
+	/**
+	 * 包装 model.focus：当引擎暂停、canvas 处于 display:none（宽高为 0）或
+	 * PIXI InteractionManager 除零传入 Infinity/NaN 时直接忽略，
+	 * 防止 focusController 被永久 NaN 毒化导致头部/双马尾消失。
+	 */
+	private guardModelFocus(model: Live2DModelLike): void {
+		const originalFocus = model.focus;
+		if (typeof originalFocus !== "function") {
+			return;
+		}
+		const guardedFocus = (
+			x: number,
+			y: number,
+			instant?: boolean,
+		): void => {
+			if (
+				this.isPaused ||
+				!Number.isFinite(x) ||
+				!Number.isFinite(y)
+			) {
+				return;
+			}
+			const rect = this.canvas.getBoundingClientRect();
+			if (rect.width <= 0 || rect.height <= 0) {
+				return;
+			}
+			originalFocus.call(model, x, y, instant);
+		};
+		model.focus = guardedFocus;
+	}
+
+	/**
+	 * 恢复渲染前兜底校验 focusController，若任一状态非有限数则重置为 0。
+	 */
+	private sanitizeFocusController(model: Live2DModelLike): void {
+		const fc = model.internalModel?.focusController;
+		if (!fc) {
+			return;
+		}
+		if (
+			!Number.isFinite(fc.x) ||
+			!Number.isFinite(fc.y) ||
+			!Number.isFinite(fc.targetX) ||
+			!Number.isFinite(fc.targetY) ||
+			!Number.isFinite(fc.vx) ||
+			!Number.isFinite(fc.vy)
+		) {
+			fc.x = 0;
+			fc.y = 0;
+			fc.targetX = 0;
+			fc.targetY = 0;
+			fc.vx = 0;
+			fc.vy = 0;
+		}
 	}
 
 	private bindModelEvents(

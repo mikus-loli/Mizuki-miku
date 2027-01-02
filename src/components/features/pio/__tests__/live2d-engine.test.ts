@@ -42,7 +42,18 @@ interface MockModel {
 	internalModel: {
 		settings: { expressions: unknown[] };
 		motionManager: { definitions: { expression: unknown[] } };
+		focusController: {
+			x: number;
+			y: number;
+			targetX: number;
+			targetY: number;
+			vx: number;
+			vy: number;
+		};
 	};
+	focus: Mock<(x: number, y: number, instant?: boolean) => void>;
+	registerInteraction: Mock<(manager: unknown) => void>;
+	unregisterInteraction: Mock<() => void>;
 	on: Mock<
 		(event: string, listener: (...args: unknown[]) => void) => unknown
 	>;
@@ -68,6 +79,9 @@ interface MockApp {
 	view: HTMLCanvasElement | undefined;
 	renderer: {
 		resize: ReturnType<typeof vi.fn>;
+		plugins: {
+			interaction: { id: string };
+		};
 	};
 	stage: {
 		addChild: ReturnType<typeof vi.fn>;
@@ -117,7 +131,18 @@ function createModel(
 					expression: options.motionExpressions ?? [],
 				},
 			},
+			focusController: {
+				x: 0,
+				y: 0,
+				targetX: 0,
+				targetY: 0,
+				vx: 0,
+				vy: 0,
+			},
 		},
+		focus: vi.fn(),
+		registerInteraction: vi.fn(),
+		unregisterInteraction: vi.fn(),
 		on: vi.fn(),
 		motion: vi.fn(),
 		expression: vi.fn(async () => options.expressionResult ?? true),
@@ -150,6 +175,9 @@ function setupPixi(options: {
 					this.view.height = height;
 				}
 			}),
+			plugins: {
+				interaction: { id: "mock-interaction-manager" },
+			},
 		};
 		stop = vi.fn();
 		start = vi.fn();
@@ -516,10 +544,88 @@ describe("Live2DEngine Cubism 3/4", () => {
 		expect(appInstances[0].stop).toHaveBeenCalledTimes(1);
 		expect(appInstances[0].start).not.toHaveBeenCalled();
 		expect(model.autoUpdate).toBe(false);
+		expect(model.unregisterInteraction).toHaveBeenCalledTimes(1);
 
 		engine.resume();
 		expect(model.autoUpdate).toBe(true);
+		expect(model.registerInteraction).toHaveBeenCalledWith(
+			appInstances[0].renderer.plugins.interaction,
+		);
 		expect(appInstances[0].start).toHaveBeenCalledTimes(1);
+	});
+
+	it("pause() 解绑交互监听且拦截非有限坐标与 0x0 隐藏画布，resume() 自动修复 NaN focusController", async () => {
+		const canvas = createCanvas();
+		let rect = { width: 280, height: 420 };
+		vi.spyOn(canvas, "getBoundingClientRect").mockImplementation(
+			() =>
+				({
+					x: 0,
+					y: 0,
+					top: 0,
+					left: 0,
+					bottom: rect.height,
+					right: rect.width,
+					width: rect.width,
+					height: rect.height,
+					toJSON: () => ({}),
+				}) as DOMRect,
+		);
+		const model = createModel();
+		const originalFocus = model.focus;
+		const { appInstances } = setupPixi({ from: async () => model });
+		const engine = new Live2DEngine(canvas);
+
+		await engine.loadModel(
+			"/pio/models/miku/miku.model3.json",
+			defaultOptions(),
+		);
+
+		// 正常可见状态下，有限坐标透传给原 focus
+		model.focus(120, 200, false);
+		expect(originalFocus).toHaveBeenCalledTimes(1);
+		expect(originalFocus).toHaveBeenLastCalledWith(120, 200, false);
+
+		// 画布 display:none（0x0）或 PIXI 除零传入 Infinity/NaN 时直接拦截
+		rect = { width: 0, height: 0 };
+		model.focus(120, 200);
+		rect = { width: 280, height: 420 };
+		model.focus(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
+		model.focus(Number.NaN, 100);
+		expect(originalFocus).toHaveBeenCalledTimes(1);
+
+		// pause() 卸载 InteractionManager 监听，且暂停期间拦截 focus
+		engine.pause();
+		expect(model.unregisterInteraction).toHaveBeenCalledTimes(1);
+		model.focus(100, 100);
+		expect(originalFocus).toHaveBeenCalledTimes(1);
+
+		// 模拟外部已将 focusController 污染为 NaN，resume() 必须兜底清零并恢复交互监听
+		model.internalModel.focusController = {
+			x: Number.NaN,
+			y: Number.NaN,
+			targetX: Number.NaN,
+			targetY: 0.2,
+			vx: Number.NaN,
+			vy: Number.NaN,
+		};
+		engine.resume();
+		expect(model.internalModel.focusController).toEqual({
+			x: 0,
+			y: 0,
+			targetX: 0,
+			targetY: 0,
+			vx: 0,
+			vy: 0,
+		});
+		expect(model.registerInteraction).toHaveBeenCalledWith(
+			appInstances[0].renderer.plugins.interaction,
+		);
+
+		// 恢复后正常坐标恢复透传
+		model.focus(150, 250);
+		expect(originalFocus).toHaveBeenCalledTimes(2);
+		expect(originalFocus).toHaveBeenLastCalledWith(150, 250, undefined);
 	});
 
 	it("destroy() 停止、销毁模型与 Pixi Application 并清空引用", async () => {

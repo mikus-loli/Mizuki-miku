@@ -51,6 +51,15 @@ export interface Live2DScaleLike {
 	set?: (x: number, y?: number) => void;
 }
 
+export interface Live2DFocusControllerLike {
+	x: number;
+	y: number;
+	targetX: number;
+	targetY: number;
+	vx: number;
+	vy: number;
+}
+
 export interface Live2DInternalModelLike {
 	settings?: {
 		expressions?: unknown[];
@@ -61,6 +70,7 @@ export interface Live2DInternalModelLike {
 		};
 		expressionManager?: unknown;
 	};
+	focusController?: Live2DFocusControllerLike;
 }
 
 export interface Live2DModelLike {
@@ -71,6 +81,9 @@ export interface Live2DModelLike {
 	autoUpdate?: boolean;
 	scale: Live2DScaleLike;
 	internalModel?: Live2DInternalModelLike;
+	focus?: (x: number, y: number, instant?: boolean) => void;
+	registerInteraction?: (manager: unknown) => void;
+	unregisterInteraction?: () => void;
 	on?: (event: string, listener: (...args: unknown[]) => void) => unknown;
 	motion?: (group: string, index?: number, priority?: number) => unknown;
 	expression?: (name?: string) => Promise<boolean | void> | boolean | void;
@@ -86,6 +99,9 @@ export interface PixiApplicationLike {
 	stage: PixiStageLike;
 	renderer?: {
 		resize?: (width: number, height: number) => void;
+		plugins?: {
+			interaction?: unknown;
+		};
 	};
 	stop?: () => void;
 	start?: () => void;
