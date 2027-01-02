@@ -42,6 +42,47 @@ export interface MusicPlayerState {
 	willAutoPlay: boolean;
 }
 
+function isLocalhostUrl(rawUrl: string): boolean {
+	try {
+		const { hostname } = new URL(rawUrl);
+		return (
+			hostname === "localhost" ||
+			hostname === "127.0.0.1" ||
+			hostname === "[::1]"
+		);
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * 规范化 Meting 返回的音频/封面 URL：
+ * 当 Meting API 本身使用 https:// 或当前页面运行在 https: 下时，
+ * 将非本地地址的 http:// 升级为 https://，避免反代回源 HTTP 导致 Mixed Content 告警。
+ */
+export function normalizeMetingMediaUrl(
+	rawUrl: string | undefined,
+	apiUrl?: string,
+): string {
+	if (!rawUrl) {
+		return "";
+	}
+	const trimmed = rawUrl.trim();
+	if (!trimmed || !/^http:\/\//i.test(trimmed)) {
+		return trimmed;
+	}
+	if (isLocalhostUrl(trimmed)) {
+		return trimmed;
+	}
+	const isHttpsApi = typeof apiUrl === "string" && /^https:\/\//i.test(apiUrl.trim());
+	const isHttpsPage =
+		typeof window !== "undefined" && window.location?.protocol === "https:";
+	if (isHttpsApi || isHttpsPage) {
+		return trimmed.replace(/^http:\/\//i, "https://");
+	}
+	return trimmed;
+}
+
 function getAssetPath(path: string): string {
 	if (!path) {
 		return "";
@@ -375,7 +416,7 @@ class MusicPlayerStore {
 				return;
 			}
 			this.state.playlist = list.map((song) =>
-				this.convertMetingSong(song),
+				this.convertMetingSong(song, apiUrl),
 			);
 			this.consecutiveErrorCount = 0;
 			this.state.isLoading = false;
@@ -402,7 +443,7 @@ class MusicPlayerStore {
 		this.broadcastState();
 	}
 
-	private convertMetingSong(song: MetingSong): Song {
+	private convertMetingSong(song: MetingSong, apiUrl?: string): Song {
 		const title = song.name ?? song.title ?? i18n(Key.unknownSong);
 		const artist = song.artist ?? song.author ?? i18n(Key.unknownArtist);
 		let dur = song.duration ?? 0;
@@ -423,8 +464,8 @@ class MusicPlayerStore {
 					: (song.id ?? 0),
 			title,
 			artist,
-			cover: song.pic ?? "",
-			url: song.url ?? "",
+			cover: normalizeMetingMediaUrl(song.pic, apiUrl),
+			url: normalizeMetingMediaUrl(song.url, apiUrl),
 			duration: dur,
 		};
 	}

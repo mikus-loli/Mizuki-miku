@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { musicPlayerStore } from "../musicPlayerStore";
+import {
+	musicPlayerStore,
+	normalizeMetingMediaUrl,
+} from "../musicPlayerStore";
 
 // ---- Audio mock ----
 class MockAudio {
@@ -218,5 +221,85 @@ describe("MusicPlayerStore", () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	it("Meting 返回 http:// 的歌曲与封面链接会自动升级为 https:// 并写入 audio.src", async () => {
+		musicPlayerStore.destroy();
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue({
+				ok: true,
+				json: async () => [
+					{
+						id: 1877903036,
+						title: "Fly a letter to the Wind",
+						author: "JayM",
+						pic: "http://p2.music.126.net/cover.jpg",
+						url: "http://meting.mikus.ink/api?server=netease&type=url&id=1877903036",
+					},
+				],
+			}),
+		);
+
+		await musicPlayerStore.initialize();
+
+		const state = musicPlayerStore.getState();
+		const audio = musicPlayerStore.getAudio() as unknown as MockAudio;
+		expect(state.playlist[0].url).toBe(
+			"https://meting.mikus.ink/api?server=netease&type=url&id=1877903036",
+		);
+		expect(state.playlist[0].cover).toBe(
+			"https://p2.music.126.net/cover.jpg",
+		);
+		expect(audio.src).toBe(
+			"https://meting.mikus.ink/api?server=netease&type=url&id=1877903036",
+		);
+	});
+});
+
+describe("normalizeMetingMediaUrl", () => {
+	it("当 Meting API 为 https:// 时，将 http:// 升级为 https://", () => {
+		expect(
+			normalizeMetingMediaUrl(
+				"http://meting.mikus.ink/api?server=netease&type=url&id=1",
+				"https://meting.mikus.ink/api?server=netease&type=playlist&id=2",
+			),
+		).toBe("https://meting.mikus.ink/api?server=netease&type=url&id=1");
+	});
+
+	it("保留本地调试地址、相对路径和已是 https:// 的链接", () => {
+		expect(
+			normalizeMetingMediaUrl(
+				"http://localhost:3000/api?id=1",
+				"https://meting.mikus.ink/api",
+			),
+		).toBe("http://localhost:3000/api?id=1");
+		expect(
+			normalizeMetingMediaUrl(
+				"http://127.0.0.1:3000/api?id=1",
+				"https://meting.mikus.ink/api",
+			),
+		).toBe("http://127.0.0.1:3000/api?id=1");
+		expect(
+			normalizeMetingMediaUrl("/assets/a.mp3", "https://meting.mikus.ink/api"),
+		).toBe("/assets/a.mp3");
+		expect(
+			normalizeMetingMediaUrl(
+				"https://p2.music.126.net/cover.jpg",
+				"https://meting.mikus.ink/api",
+			),
+		).toBe("https://p2.music.126.net/cover.jpg");
+		expect(normalizeMetingMediaUrl(undefined, "https://meting.mikus.ink/api")).toBe(
+			"",
+		);
+	});
+
+	it("非 https API 且非 https 页面时保持 http:// 不变", () => {
+		expect(
+			normalizeMetingMediaUrl(
+				"http://meting.example.com/api?id=1",
+				"http://meting.example.com/api",
+			),
+		).toBe("http://meting.example.com/api?id=1");
 	});
 });
