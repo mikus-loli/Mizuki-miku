@@ -217,4 +217,48 @@ describe("typewriter 生命周期与防重入", () => {
 		expect(second).toBeDefined();
 		expect(second).not.toBe(first);
 	});
+
+	it("生产构建内联模块被 SwupScriptsPlugin 重复重新求值时，跨模块作用域仍保持唯一实例与唯一监听", async () => {
+		const el = createTypewriterSpan({
+			text: ["最喜欢Miku了", "只想安安静静待在你身边"],
+			speed: 100,
+			deleteSpeed: 50,
+			pauseTime: 2000,
+		});
+		document.body.appendChild(el);
+
+		const addListenerSpy = vi.spyOn(document, "addEventListener");
+
+		// 第 1 次执行（首屏内联 <script type="module">）
+		setupTypewriter();
+		const firstInstance = getTypewriterInstance(el);
+		expect(firstInstance).toBeDefined();
+		expect(vi.getTimerCount()).toBe(1);
+
+		vi.advanceTimersByTime(200);
+		expect(el.textContent).toBe("最喜欢");
+
+		// 模拟 SwupScriptsPlugin 在进入文章页、返回主页时 3 次重新执行内联模块（全新模块作用域）
+		for (let i = 0; i < 3; i++) {
+			vi.resetModules();
+			const reloaded = await import("../typewriter");
+			reloaded.setupTypewriter();
+			document.dispatchEvent(new Event("astro:after-swap"));
+
+			expect(reloaded.getTypewriterInstance(el)).toBe(firstInstance);
+			expect(vi.getTimerCount()).toBe(1);
+		}
+
+		// astro:after-swap 监听器全局仅注册 1 次
+		const afterSwapCalls = addListenerSpy.mock.calls.filter(
+			([type]) => type === "astro:after-swap",
+		);
+		expect(afterSwapCalls).toHaveLength(1);
+
+		// 推进时间仍严格按 100ms 单实例步进，无加速或双句交错
+		vi.advanceTimersByTime(100);
+		expect(el.textContent).toBe("最喜欢M");
+		vi.advanceTimersByTime(100);
+		expect(el.textContent).toBe("最喜欢Mi");
+	});
 });

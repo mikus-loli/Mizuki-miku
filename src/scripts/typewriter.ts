@@ -1,17 +1,42 @@
 /**
  * 打字机文本动画模块
  *
- * 使用 WeakMap 追踪每个 `.typewriter` DOM 节点对应的运行实例：
- * - Swup 换页（触发 `astro:after-swap`）时，位于 `<main>` 之外的持久节点
- *   （如 Banner 副标题、侧边栏 Profile 简介）会复用已有存活实例，不再重复创建定时器；
- * - 若节点已被移出 DOM（`!element.isConnected`），定时器触发时自动销毁并释放引用，
- *   避免内存与定时器泄漏。
+ * 将实例 WeakMap 与换页监听守卫挂在 `window.__mizukiTypewriterState`：
+ * - 生产构建中 Astro 会将较小的组件 `<script>` 内联成无 `src` 的 `<script type="module">`，
+ *   `@swup/astro` 的 `SwupScriptsPlugin` 每次换页都会重新克隆执行内联模块，产生全新模块作用域；
+ * - 若注册表仅存在模块局部变量中，每次换页都会新建空 WeakMap 并重复创建定时器；
+ * - 通过 `window` 级单例状态，即使脚本被重复执行或多次触发 `astro:after-swap`，
+ *   `<main>` 外的持久节点仍复用唯一存活实例，而移出 DOM 的节点（`!element.isConnected`）
+ *   会在下次定时回调时自动销毁。
  */
 
 const TYPEWRITER_SELECTOR = ".typewriter";
 
-const typewriterInstances = new WeakMap<HTMLElement, TypewriterEffect>();
-let afterSwapListenerBound = false;
+interface TypewriterInstanceHandle {
+	isDestroyed: () => boolean;
+	destroy: () => void;
+}
+
+interface GlobalTypewriterState {
+	instances: WeakMap<HTMLElement, TypewriterInstanceHandle>;
+	afterSwapHandler?: EventListener;
+}
+
+const fallbackState: GlobalTypewriterState = {
+	instances: new WeakMap(),
+};
+
+function getGlobalState(): GlobalTypewriterState {
+	if (typeof window === "undefined") {
+		return fallbackState;
+	}
+	if (!window.__mizukiTypewriterState) {
+		window.__mizukiTypewriterState = {
+			instances: new WeakMap(),
+		};
+	}
+	return window.__mizukiTypewriterState;
+}
 
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
 	if (raw === undefined) {
@@ -21,7 +46,7 @@ function parsePositiveInt(raw: string | undefined, fallback: number): number {
 	return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-export class TypewriterEffect {
+export class TypewriterEffect implements TypewriterInstanceHandle {
 	private element: HTMLElement;
 	private texts: string[];
 	private currentTextIndex = 0;
@@ -153,8 +178,9 @@ export class TypewriterEffect {
 			clearTimeout(this.timeoutId);
 			this.timeoutId = null;
 		}
-		if (typewriterInstances.get(this.element) === this) {
-			typewriterInstances.delete(this.element);
+		const { instances } = getGlobalState();
+		if (instances.get(this.element) === this) {
+			instances.delete(this.element);
 		}
 	}
 }
@@ -164,8 +190,8 @@ export class TypewriterEffect {
  */
 export function getTypewriterInstance(
 	element: HTMLElement,
-): TypewriterEffect | undefined {
-	const existing = typewriterInstances.get(element);
+): TypewriterInstanceHandle | undefined {
+	const existing = getGlobalState().instances.get(element);
 	if (!existing || existing.isDestroyed()) {
 		return undefined;
 	}
@@ -176,7 +202,7 @@ export function getTypewriterInstance(
  * 销毁指定元素上的打字机实例。
  */
 export function destroyTypewriter(element: HTMLElement): void {
-	const existing = typewriterInstances.get(element);
+	const existing = getGlobalState().instances.get(element);
 	if (existing) {
 		existing.destroy();
 	}
@@ -186,16 +212,17 @@ export function destroyTypewriter(element: HTMLElement): void {
  * 初始化容器内所有尚未绑定存活实例的 `.typewriter` 元素（幂等防重入）。
  */
 export function initTypewriters(root: ParentNode = document): void {
+	const { instances } = getGlobalState();
 	const typewriterElements =
 		root.querySelectorAll<HTMLElement>(TYPEWRITER_SELECTOR);
 	typewriterElements.forEach((element) => {
-		const existing = typewriterInstances.get(element);
+		const existing = instances.get(element);
 		if (existing && !existing.isDestroyed()) {
 			return;
 		}
 		const instance = new TypewriterEffect(element);
 		if (!instance.isDestroyed()) {
-			typewriterInstances.set(element, instance);
+			instances.set(element, instance);
 		}
 	});
 }
@@ -211,12 +238,8 @@ export function destroyAllTypewriters(root: ParentNode = document): void {
 	});
 }
 
-const handleAfterSwap = (): void => {
-	initTypewriters();
-};
-
 /**
- * 注册首屏与 Swup 换页（`astro:after-swap`）初始化钩子（幂等）。
+ * 注册首屏与 Swup 换页（`astro:after-swap`）初始化钩子（跨内联模块重载幂等）。
  */
 export function setupTypewriter(): void {
 	if (typeof document === "undefined") {
@@ -235,9 +258,13 @@ export function setupTypewriter(): void {
 		initTypewriters();
 	}
 
-	if (!afterSwapListenerBound) {
-		afterSwapListenerBound = true;
-		document.addEventListener("astro:after-swap", handleAfterSwap);
+	const state = getGlobalState();
+	if (!state.afterSwapHandler) {
+		const handler: EventListener = () => {
+			initTypewriters();
+		};
+		state.afterSwapHandler = handler;
+		document.addEventListener("astro:after-swap", handler);
 	}
 }
 
@@ -249,8 +276,12 @@ export function resetTypewriterForTests(): void {
 		return;
 	}
 	destroyAllTypewriters(document);
-	if (afterSwapListenerBound) {
-		document.removeEventListener("astro:after-swap", handleAfterSwap);
-		afterSwapListenerBound = false;
+	const state = getGlobalState();
+	if (state.afterSwapHandler) {
+		document.removeEventListener("astro:after-swap", state.afterSwapHandler);
+		delete state.afterSwapHandler;
+	}
+	if (typeof window !== "undefined") {
+		delete window.__mizukiTypewriterState;
 	}
 }

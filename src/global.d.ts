@@ -129,6 +129,17 @@ declare global {
 		__bannerCarouselIndex?: { mobile: number; desktop: number };
 		/** PostPage 的文章列表 swup 监听只挂一次。 */
 		_postListSwupListenerAttached?: boolean;
+		/** 打字机动画：跨 SwupScriptsPlugin 重复执行内联模块脚本共享的全局实例表与监听守卫。 */
+		__mizukiTypewriterState?: {
+			instances: WeakMap<
+				HTMLElement,
+				{
+					isDestroyed: () => boolean;
+					destroy: () => void;
+				}
+			>;
+			afterSwapHandler?: EventListener;
+		};
 
 
 		panelManager?: {
